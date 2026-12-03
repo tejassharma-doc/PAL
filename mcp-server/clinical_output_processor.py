@@ -4,7 +4,8 @@ Handles clinical_output_created events from external systems
 """
 import json
 from typing import Dict, Any, Optional
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, text
 import uuid
@@ -122,6 +123,24 @@ async def process_clinical_output_webhook(
                 results.get("appointment_id"),
                 db,
             )
+
+        # Step 5.6: If the notes advise a test, set exactly ONE reminder for the
+        # next day at the same time the consultation note was created. Deduped by
+        # (patient, fixed name) so reprocessing never creates a second reminder.
+        note_created_at = _parse_dt(
+            clinical_output_data.get("createdAt")
+            or clinical_output_data.get("created_at")
+            or consultation_data.get("createdAt")
+            or consultation_data.get("created_at")
+        )
+        await upsert_test_reminder_from_notes(
+            clinical_output_data,
+            structured_prescription,
+            results.get("patient_id"),
+            results.get("phone_user_id"),
+            note_created_at,
+            db,
+        )
 
         # Step 6: Process prescriptions (fall back to structured medicines list)
         fallback_meds = structured_prescription.get("medications") or []
@@ -900,6 +919,127 @@ def _duration_days(duration: Optional[str]) -> Optional[int]:
     if "month" in d:
         return n * 30
     return n  # days (default)
+
+
+def _parse_dt(value: Any) -> Optional[datetime]:
+    """Parse an ISO-8601 timestamp string; return None on anything unparseable."""
+    if not value or not isinstance(value, str):
+        return None
+    s = value.strip().replace("Z", "+00:00")
+    try:
+        return datetime.fromisoformat(s)
+    except ValueError:
+        return None
+
+
+# Words in the notes that mean the doctor advised an investigation / test.
+_TEST_KEYWORDS = (
+    "test", "investigation", "blood test", "bloods", "scan", "x-ray", "xray",
+    " ct ", "mri", "ultrasound", "usg", "sonography", "ecg", "ekg", "echo",
+    "biopsy", "culture", "lipid profile", "lipid", "cbc", "hba1c", "lft", "kft",
+    "rft", "urine", "fbs", "ppbs", "tsh", "crp", "esr", "d-dimer", "profile",
+    "recheck", "re-check", "repeat the", "screening", "get done",
+)
+
+
+def _notes_blob(clinical_output_data: Dict[str, Any], structured_prescription: Dict[str, Any]) -> str:
+    """Collect the free-text clinical notes we scan for a test recommendation."""
+    soap = clinical_output_data.get("soapNote") or {}
+    parts = [
+        soap.get("plan"), soap.get("assessment"), soap.get("objective"),
+        structured_prescription.get("plan"), structured_prescription.get("summary"),
+    ]
+    recs = clinical_output_data.get("recommendations") or structured_prescription.get("recommendations") or []
+    if isinstance(recs, list):
+        parts.extend([r if isinstance(r, str) else json.dumps(r) for r in recs])
+    elif isinstance(recs, str):
+        parts.append(recs)
+    return " ".join(p for p in parts if p and isinstance(p, str)).strip()
+
+
+def _mentions_test(blob: str) -> bool:
+    t = (blob or "").lower()
+    return any(k in t for k in _TEST_KEYWORDS)
+
+
+async def upsert_test_reminder_from_notes(
+    clinical_output_data: Dict[str, Any],
+    structured_prescription: Dict[str, Any],
+    patient_id: Optional[str],
+    phone_user_id: Optional[str],
+    note_created_at: Optional[datetime],
+    db: AsyncSession,
+) -> bool:
+    """If the consultation notes advise a test, set ONE reminder for the next day
+    at the same time the note was created. Reuses medication_schedules (so it rides
+    the existing reminder→notification engine) with a fixed name, deduped by
+    (patient, name) → there is never more than one test reminder per patient.
+    Returns True if a reminder was created/updated."""
+    if not patient_id:
+        return False
+
+    blob = _notes_blob(clinical_output_data, structured_prescription)
+    if not _mentions_test(blob):
+        return False
+
+    # Note time (fallback: now), in IST → fire tomorrow at the same HH:MM.
+    ist = ZoneInfo("Asia/Kolkata")
+    base = note_created_at or datetime.now(ist)
+    if base.tzinfo is None:
+        base = base.replace(tzinfo=timezone.utc)
+    base_ist = base.astimezone(ist)
+    hhmm = base_ist.strftime("%H:%M")
+    tomorrow = (base_ist + timedelta(days=1)).date()
+
+    name = "Lab test advised by your doctor"
+    snippet = blob[:160].strip()
+    params = {
+        "pid": patient_id,
+        "puid": phone_user_id,
+        "name": name,
+        "times": json.dumps([hhmm]),
+        "days": json.dumps([tomorrow.weekday()]),  # Mon=0, matches the scan's weekday()
+        "start": tomorrow,
+        "end": tomorrow,                            # start == end → fires exactly once
+        "notes": snippet or "Your doctor advised a test. Please get it done.",
+    }
+
+    existing = await db.execute(
+        text("SELECT id FROM medication_schedules WHERE patient_id = :pid AND medicine_name = :name LIMIT 1"),
+        {"pid": patient_id, "name": name},
+    )
+    row = existing.fetchone()
+    if row:
+        params["id"] = str(uuid.UUID(str(row[0])))
+        await db.execute(
+            text("""
+                UPDATE medication_schedules
+                SET phone_user_id = :puid, times = CAST(:times AS jsonb),
+                    days_of_week = CAST(:days AS jsonb), start_date = :start,
+                    end_date = :end, active = true, notes = :notes, dosage = NULL,
+                    updated_at = NOW()
+                WHERE id = :id
+            """),
+            params,
+        )
+    else:
+        await db.execute(
+            text("""
+                INSERT INTO medication_schedules (
+                    id, patient_id, phone_user_id, medicine_name, dosage,
+                    times, days_of_week, start_date, end_date, timezone, active, notes
+                )
+                VALUES (
+                    gen_random_uuid(), :pid, :puid, :name, NULL,
+                    CAST(:times AS jsonb), CAST(:days AS jsonb), :start, :end,
+                    'Asia/Kolkata', true, :notes
+                )
+            """),
+            params,
+        )
+    await db.flush()
+    print(f"[CLINICAL] Test reminder set for {tomorrow} {hhmm} IST (patient {patient_id})")
+    return True
 
 
 async def upsert_medication_schedules(
