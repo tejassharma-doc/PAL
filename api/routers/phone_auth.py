@@ -15,6 +15,7 @@ from models.patient import Patient
 from services.otp import generate_otp, hash_otp, verify_otp_hash, otp_expiry
 from services.sms import exotel
 from auth_unified import create_phone_token
+from auth import get_current_user_unified
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 from config import get_settings
@@ -280,3 +281,55 @@ async def verify_phone_otp(
         }
 
     return response_data
+
+
+@router.delete("/account")
+async def delete_account(
+    user=Depends(get_current_user_unified),
+    db: AsyncSession = Depends(get_db),
+):
+    """Permanently delete the signed-in account and ALL of its data. Irreversible.
+
+    Deleting the phone_users row cascades (ON DELETE CASCADE) to the patient and
+    its appointments, consultations, clinical outputs, lab tests, medications,
+    documents and user-patient links. A few tables reference the patient without a
+    cascading FK (conversations/turns, prescriptions, nutrition) — those are cleared
+    first, best-effort (a SAVEPOINT per statement so a missing table can't abort the
+    whole delete).
+    """
+    from sqlalchemy import text
+
+    if not isinstance(user, PhoneUser):
+        raise HTTPException(status_code=400, detail="Account deletion is only supported for phone accounts")
+
+    # Every patient id for this user (direct link column + user_patient_links).
+    rows = (await db.execute(
+        text(
+            "SELECT id FROM patients WHERE phone_user_id = :uid "
+            "UNION "
+            "SELECT patient_id FROM user_patient_links WHERE phone_user_id = :uid"
+        ),
+        {"uid": str(user.id)},
+    )).all()
+    pids = [str(r[0]) for r in rows if r and r[0]]
+
+    # Best-effort cleanup of tables that reference the patient with no cascading FK.
+    cleanup = [
+        "DELETE FROM conversation_turns WHERE member_id = :p::uuid",
+        "DELETE FROM conversations WHERE member_id = :p::uuid",
+        "DELETE FROM prescriptions WHERE patient_id = :p::uuid",
+        "DELETE FROM nutrition_prescriptions WHERE pal_patient_id = :p::uuid",
+    ]
+    for pid in pids:
+        for stmt in cleanup:
+            try:
+                async with db.begin_nested():
+                    await db.execute(text(stmt), {"p": pid})
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("delete_account cleanup skipped (%s): %s", stmt.split()[2], exc)
+
+    # The account itself — cascades to the patient and all ORM-modelled children.
+    await db.execute(text("DELETE FROM phone_users WHERE id = :uid"), {"uid": str(user.id)})
+    await db.commit()
+    logger.info("Account deleted: phone_user %s (patients: %d)", user.id, len(pids))
+    return {"deleted": True}

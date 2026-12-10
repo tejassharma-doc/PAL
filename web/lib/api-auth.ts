@@ -226,6 +226,22 @@ export async function verifyLoginOTP(
 }
 
 /**
+ * Permanently delete the signed-in account and all its data (irreversible).
+ * Clears local auth on success.
+ */
+export async function deleteAccount(): Promise<void> {
+  const res = await fetch('/api/phone/auth/account', {
+    method: 'DELETE',
+    headers: authHeaders(),
+  })
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}))
+    throw new Error((e as { detail?: string }).detail || `Could not delete account (${res.status})`)
+  }
+  clearAuth()
+}
+
+/**
  * Get current user profile
  */
 export async function getCurrentUser(): Promise<User> {
