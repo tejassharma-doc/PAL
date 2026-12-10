@@ -322,6 +322,7 @@ async def delete_account(
             "DELETE FROM conversations WHERE member_id = :p",
             "DELETE FROM prescriptions WHERE patient_id = :p",
             "DELETE FROM nutrition_prescriptions WHERE pal_patient_id = :p",
+            "DELETE FROM webhook_events WHERE patient_id = :p",
         ]:
             await db.execute(text(stmt), {"p": pid})
 
