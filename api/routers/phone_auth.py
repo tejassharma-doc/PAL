@@ -313,35 +313,33 @@ async def delete_account(
     )).all()
     pids = [str(r[0]) for r in rows if r and r[0]]
 
-    # Best-effort cleanup of tables that reference the patient with no cascading FK.
-    cleanup = [
-        "DELETE FROM conversation_turns WHERE member_id = :p::uuid",
-        "DELETE FROM conversations WHERE member_id = :p::uuid",
-        "DELETE FROM prescriptions WHERE patient_id = :p::uuid",
-        "DELETE FROM nutrition_prescriptions WHERE pal_patient_id = :p::uuid",
-    ]
+    # Cleanup of tables that reference the patient with no cascading FK. These all
+    # exist in every environment, so run them plainly (no savepoint) — a real error
+    # should surface rather than be swallowed.
     for pid in pids:
-        for stmt in cleanup:
-            try:
-                async with db.begin_nested():
-                    await db.execute(text(stmt), {"p": pid})
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("delete_account cleanup skipped (%s): %s", stmt.split()[2], exc)
+        for stmt in [
+            "DELETE FROM conversation_turns WHERE member_id = :p::uuid",
+            "DELETE FROM conversations WHERE member_id = :p::uuid",
+            "DELETE FROM prescriptions WHERE patient_id = :p::uuid",
+            "DELETE FROM nutrition_prescriptions WHERE pal_patient_id = :p::uuid",
+        ]:
+            await db.execute(text(stmt), {"p": pid})
 
-    # Family: family_plans.primary_user_id is a non-cascading FK to phone_users, so
-    # a plan the user owns blocks the account delete. Remove owned plans (their
-    # members/invites/grants/payments cascade) and the user's membership in others'
-    # plans (user_id has no FK → orphan cleanup).
-    user_cleanup = [
-        "DELETE FROM family_plans WHERE primary_user_id = :uid::uuid",
+    # Family: family_plans.primary_user_id is a non-cascading FK to phone_users, so a
+    # plan the user owns blocks the account delete. Delete the owned plans' children
+    # EXPLICITLY (in case the DB FKs aren't actually cascading), then the plans, then
+    # the user's membership in anyone else's plan. Ordered so nothing is left pointing
+    # at a row we're about to remove.
+    owned = "(SELECT id FROM family_plans WHERE primary_user_id = :uid::uuid)"
+    for stmt in [
+        f"DELETE FROM family_payment_requests WHERE family_plan_id IN {owned}",
+        f"DELETE FROM family_access_grants WHERE family_plan_id IN {owned}",
+        f"DELETE FROM family_invites WHERE family_plan_id IN {owned}",
+        f"DELETE FROM family_members WHERE family_plan_id IN {owned}",
         "DELETE FROM family_members WHERE user_id = :uid::uuid",
-    ]
-    for stmt in user_cleanup:
-        try:
-            async with db.begin_nested():
-                await db.execute(text(stmt), {"uid": str(user.id)})
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("delete_account family cleanup skipped (%s): %s", stmt.split()[2], exc)
+        "DELETE FROM family_plans WHERE primary_user_id = :uid::uuid",
+    ]:
+        await db.execute(text(stmt), {"uid": str(user.id)})
 
     # The account itself — cascades to the patient and all ORM-modelled children.
     await db.execute(text("DELETE FROM phone_users WHERE id = :uid"), {"uid": str(user.id)})
