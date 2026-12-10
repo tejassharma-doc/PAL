@@ -155,6 +155,10 @@ export default function SettingsPage() {
             <button className="sw2" role="switch" aria-checked={analytics} aria-label="Share usage data" onClick={() => togglePref('pal_usage_analytics', analytics, setAnalytics)} /></div>
           <div className="it"><div className="tx"><b>{t('Download my data')}</b><span>A copy of everything PAL holds — coming soon</span></div>
             <button className="iconbtn" aria-label="Download my data" disabled style={{ opacity: .5 }}><Icon name="dl" /></button></div>
+          <div className="it" style={{ display: 'block' }}>
+            <div className="tx"><b style={{ color: 'var(--rose-deep)' }}>{t('Delete account')}</b><span>Permanently removes your account and all your data. This cannot be undone.</span></div>
+            <button className="btn danger" style={{ marginTop: '.6em' }} onClick={() => { setDelError(null); setDelAccount(true) }}>{t('Delete account')}</button>
+          </div>
         </div>
 
         <h2 className="s">{t('Account')}</h2>
@@ -163,10 +167,6 @@ export default function SettingsPage() {
             <button className="iconbtn" aria-label="Open profile" onClick={() => router.push('/profile')}><Icon name="right" /></button></div>
           {phone && <div className="it"><div className="tx"><b>{t('Mobile number')}</b><span>{phone}</span></div></div>}
           <div className="it"><button className="btn sec" style={{ color: 'var(--rose-deep)' }} onClick={() => setSignOut(true)}>{t('Sign out')}</button></div>
-          <div className="it" style={{ display: 'block' }}>
-            <div className="tx"><b style={{ color: 'var(--rose-deep)' }}>{t('Delete account')}</b><span>Permanently removes your account and all your data. This cannot be undone.</span></div>
-            <button className="btn danger" style={{ marginTop: '.6em' }} onClick={() => { setDelError(null); setDelAccount(true) }}>{t('Delete account')}</button>
-          </div>
         </div>
       </div>
 
