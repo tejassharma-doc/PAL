@@ -328,6 +328,21 @@ async def delete_account(
             except Exception as exc:  # noqa: BLE001
                 logger.warning("delete_account cleanup skipped (%s): %s", stmt.split()[2], exc)
 
+    # Family: family_plans.primary_user_id is a non-cascading FK to phone_users, so
+    # a plan the user owns blocks the account delete. Remove owned plans (their
+    # members/invites/grants/payments cascade) and the user's membership in others'
+    # plans (user_id has no FK → orphan cleanup).
+    user_cleanup = [
+        "DELETE FROM family_plans WHERE primary_user_id = :uid::uuid",
+        "DELETE FROM family_members WHERE user_id = :uid::uuid",
+    ]
+    for stmt in user_cleanup:
+        try:
+            async with db.begin_nested():
+                await db.execute(text(stmt), {"uid": str(user.id)})
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("delete_account family cleanup skipped (%s): %s", stmt.split()[2], exc)
+
     # The account itself — cascades to the patient and all ORM-modelled children.
     await db.execute(text("DELETE FROM phone_users WHERE id = :uid"), {"uid": str(user.id)})
     await db.commit()
