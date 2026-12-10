@@ -318,10 +318,10 @@ async def delete_account(
     # should surface rather than be swallowed.
     for pid in pids:
         for stmt in [
-            "DELETE FROM conversation_turns WHERE member_id = :p::uuid",
-            "DELETE FROM conversations WHERE member_id = :p::uuid",
-            "DELETE FROM prescriptions WHERE patient_id = :p::uuid",
-            "DELETE FROM nutrition_prescriptions WHERE pal_patient_id = :p::uuid",
+            "DELETE FROM conversation_turns WHERE member_id = :p",
+            "DELETE FROM conversations WHERE member_id = :p",
+            "DELETE FROM prescriptions WHERE patient_id = :p",
+            "DELETE FROM nutrition_prescriptions WHERE pal_patient_id = :p",
         ]:
             await db.execute(text(stmt), {"p": pid})
 
@@ -330,14 +330,14 @@ async def delete_account(
     # EXPLICITLY (in case the DB FKs aren't actually cascading), then the plans, then
     # the user's membership in anyone else's plan. Ordered so nothing is left pointing
     # at a row we're about to remove.
-    owned = "(SELECT id FROM family_plans WHERE primary_user_id = :uid::uuid)"
+    owned = "(SELECT id FROM family_plans WHERE primary_user_id = :uid)"
     for stmt in [
         f"DELETE FROM family_payment_requests WHERE family_plan_id IN {owned}",
         f"DELETE FROM family_access_grants WHERE family_plan_id IN {owned}",
         f"DELETE FROM family_invites WHERE family_plan_id IN {owned}",
         f"DELETE FROM family_members WHERE family_plan_id IN {owned}",
-        "DELETE FROM family_members WHERE user_id = :uid::uuid",
-        "DELETE FROM family_plans WHERE primary_user_id = :uid::uuid",
+        "DELETE FROM family_members WHERE user_id = :uid",
+        "DELETE FROM family_plans WHERE primary_user_id = :uid",
     ]:
         await db.execute(text(stmt), {"uid": str(user.id)})
 
