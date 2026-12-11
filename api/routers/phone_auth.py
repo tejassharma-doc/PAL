@@ -15,6 +15,7 @@ from models.patient import Patient
 from services.otp import generate_otp, hash_otp, verify_otp_hash, otp_expiry
 from services.sms import exotel
 from auth_unified import create_phone_token
+from auth import get_current_user_unified
 from pydantic import BaseModel
 from datetime import datetime, timedelta, timezone
 from config import get_settings
@@ -280,3 +281,69 @@ async def verify_phone_otp(
         }
 
     return response_data
+
+
+@router.delete("/account")
+async def delete_account(
+    user=Depends(get_current_user_unified),
+    db: AsyncSession = Depends(get_db),
+):
+    """Permanently delete the signed-in account and ALL of its data. Irreversible.
+
+    Deleting the phone_users row cascades (ON DELETE CASCADE) to the patient and
+    its appointments, consultations, clinical outputs, lab tests, medications,
+    documents and user-patient links. A few tables reference the patient without a
+    cascading FK (conversations/turns, prescriptions, nutrition) — those are cleared
+    first, best-effort (a SAVEPOINT per statement so a missing table can't abort the
+    whole delete).
+    """
+    from sqlalchemy import text
+
+    if not isinstance(user, PhoneUser):
+        raise HTTPException(status_code=400, detail="Account deletion is only supported for phone accounts")
+
+    # Every patient id for this user (direct link column + user_patient_links).
+    rows = (await db.execute(
+        text(
+            "SELECT id FROM patients WHERE phone_user_id = :uid "
+            "UNION "
+            "SELECT patient_id FROM user_patient_links WHERE phone_user_id = :uid"
+        ),
+        {"uid": str(user.id)},
+    )).all()
+    pids = [str(r[0]) for r in rows if r and r[0]]
+
+    # Cleanup of tables that reference the patient with no cascading FK. These all
+    # exist in every environment, so run them plainly (no savepoint) — a real error
+    # should surface rather than be swallowed.
+    for pid in pids:
+        for stmt in [
+            "DELETE FROM conversation_turns WHERE member_id = :p",
+            "DELETE FROM conversations WHERE member_id = :p",
+            "DELETE FROM prescriptions WHERE patient_id = :p",
+            "DELETE FROM nutrition_prescriptions WHERE pal_patient_id = :p",
+            "DELETE FROM webhook_events WHERE patient_id = :p",
+        ]:
+            await db.execute(text(stmt), {"p": pid})
+
+    # Family: family_plans.primary_user_id is a non-cascading FK to phone_users, so a
+    # plan the user owns blocks the account delete. Delete the owned plans' children
+    # EXPLICITLY (in case the DB FKs aren't actually cascading), then the plans, then
+    # the user's membership in anyone else's plan. Ordered so nothing is left pointing
+    # at a row we're about to remove.
+    owned = "(SELECT id FROM family_plans WHERE primary_user_id = :uid)"
+    for stmt in [
+        f"DELETE FROM family_payment_requests WHERE family_plan_id IN {owned}",
+        f"DELETE FROM family_access_grants WHERE family_plan_id IN {owned}",
+        f"DELETE FROM family_invites WHERE family_plan_id IN {owned}",
+        f"DELETE FROM family_members WHERE family_plan_id IN {owned}",
+        "DELETE FROM family_members WHERE user_id = :uid",
+        "DELETE FROM family_plans WHERE primary_user_id = :uid",
+    ]:
+        await db.execute(text(stmt), {"uid": str(user.id)})
+
+    # The account itself — cascades to the patient and all ORM-modelled children.
+    await db.execute(text("DELETE FROM phone_users WHERE id = :uid"), {"uid": str(user.id)})
+    await db.commit()
+    logger.info("Account deleted: phone_user %s (patients: %d)", user.id, len(pids))
+    return {"deleted": True}

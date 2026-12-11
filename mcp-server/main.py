@@ -17,17 +17,35 @@ from webhook_processor import process_webhook, WebhookProcessingError
 from clinical_output_processor import process_clinical_output_webhook, ClinicalOutputProcessingError
 from pal_auth import router as pal_auth_router, require_docehr_auth
 
+# When REQUIRE_ENV=true (set in .env.staging / .env.production), connection + secret
+# values must come from the env file — a blank one fails fast instead of silently
+# falling back to a dev default. Left off (default) for local dev.
+_REQUIRE_ENV = os.getenv("REQUIRE_ENV", "false").lower() in ("1", "true", "yes")
+
+
+def _env(name: str, default: str = "", *, required: bool = False) -> str:
+    """Read an env var. When REQUIRE_ENV is on and this var is required, a blank
+    value raises a clear error instead of using the fallback."""
+    val = os.getenv(name, default)
+    if _REQUIRE_ENV and required and not val:
+        raise RuntimeError(
+            f"{name} must be set in the env file (REQUIRE_ENV is on). "
+            "Add it to .env.staging / .env.production."
+        )
+    return val
+
+
 # Configuration
 PORT = int(os.getenv("PORT", "3001"))
 API_KEY = os.getenv("PAL_API_KEY", "")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "")  # Optional signature verification
 
-# Database configuration - construct URL from components
-POSTGRES_USER = os.getenv("POSTGRES_USER", "pal")
-POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD", "change_me_in_prod")
-POSTGRES_HOST = os.getenv("POSTGRES_HOST", "db")
+# Database configuration - construct URL from components (no baked creds under REQUIRE_ENV)
+POSTGRES_USER = _env("POSTGRES_USER", "pal", required=True)
+POSTGRES_PASSWORD = _env("POSTGRES_PASSWORD", "change_me_in_prod", required=True)
+POSTGRES_HOST = _env("POSTGRES_HOST", "db", required=True)
 POSTGRES_PORT = os.getenv("POSTGRES_PORT", "5432")
-POSTGRES_DB = os.getenv("POSTGRES_DB", "pal")
+POSTGRES_DB = _env("POSTGRES_DB", "pal", required=True)
 
 # Construct database URL
 DATABASE_URL = f"postgresql://{POSTGRES_USER}:{POSTGRES_PASSWORD}@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DB}"

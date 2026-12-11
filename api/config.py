@@ -15,6 +15,7 @@ def _swap_redis_db(base: str, db: int) -> str:
 
 class Settings(BaseSettings):
     # Database
+    
     database_url: str = "postgresql+asyncpg://pal:pal_secret@localhost:5432/pal"
     redis_url: str = "redis://localhost:6379/0"
 
@@ -35,7 +36,9 @@ class Settings(BaseSettings):
     operator_bedrock_region: str = "ap-south-1"
 
     # Security
-    secret_key: str = "dev_secret_change_in_prod"
+    # No baked default — must be supplied via the env file. When REQUIRE_ENV is on
+    # (staging/prod), a blank value fails fast at startup (see validate_required()).
+    secret_key: str = ""
     access_token_expire_minutes: int = 60
     refresh_token_expire_days: int = 30
     algorithm: str = "HS256"
@@ -56,6 +59,13 @@ class Settings(BaseSettings):
     environment: Literal["development", "production"] = "development"
     debug: bool = True
 
+    # ── Strict env enforcement (parity: prod = replica of staging) ─────────────
+    # When true, secrets / connection strings / environment-specific endpoints MUST
+    # come from the env file — a blank value fails fast at startup instead of
+    # silently using a dev fallback. Set REQUIRE_ENV=true in BOTH .env.staging and
+    # .env.production; leave it false (default) for local dev. See validate_required().
+    require_env: bool = False
+
     # Semantic cache — embedding model for query similarity lookup
     # all-MiniLM-L6-v2 (22 MB, English); paraphrase-multilingual-MiniLM-L12-v2 (470 MB, 100+ langs)
     semantic_cache_model: str = "paraphrase-multilingual-MiniLM-L12-v2"
@@ -73,12 +83,12 @@ class Settings(BaseSettings):
     # override any of these via .env.production if the endpoint/creds change.
     docehr_enabled: bool = True
     docehr_url: str = ""       # e.g. http://docehr.internal  (REST)
-    docehr_mcp_url: str = "https://mcp-stage.vaide.health"   # MCP base; serves /tools/list, /tools/call
+    docehr_mcp_url: str = ""   # MCP base; serves /tools/list, /tools/call — set per env (stage vs mcp-prod.vaide.health)
     # DocEHR MCP requires OAuth2 client-credentials: we fetch a bearer token
     # once and send it on every MCP call. Leave the secret blank to disable auth
     # (calls go out unauthenticated, as before).
     docehr_mcp_client_id: str = "pal"
-    docehr_mcp_client_secret: str = "TCRUCQTROJmkkIRt0kCR-vlTd80aeSi1U_l9MLUhk_s"
+    docehr_mcp_client_secret: str = ""   # no baked secret — supply via env file
     # Blank => derive "{scheme}://{host}/oauth/token" from docehr_mcp_url (works for stage).
     docehr_mcp_token_url: str = ""
 
@@ -117,14 +127,16 @@ class Settings(BaseSettings):
     # ── SMS OTP delivery (Exotel, DLT-registered) ──────────────────────────────
     # When enabled and configured, login OTPs are sent over SMS via Exotel. In
     # development+debug the OTP is still returned as dev_otp and SMS is skipped.
+    # SMS creds carry no baked defaults — supply all of them via the env file.
+    # With REQUIRE_ENV on, if exotel_enabled is true these must be non-blank.
     exotel_enabled: bool = True
-    exotel_sid: str = "docmode1"
-    exotel_api_key: str = "d416fb06aafb39b7308aeb72696c4c115ce466a3ba69ec4d"
-    exotel_api_token: str = "97dcb2e68beac8903f422de73a3df79151f453b7f209cc74"
-    exotel_api_base: str = "https://api.exotel.com"   # Singapore cluster
-    exotel_sms_sender: str = "LCMPRH"                  # DLT-approved header / sender id
-    exotel_dlt_entity_id: str = "1001537080827379238"
-    exotel_dlt_template_id: str = "1077157490022914480"
+    exotel_sid: str = ""
+    exotel_api_key: str = ""
+    exotel_api_token: str = ""
+    exotel_api_base: str = "https://api.exotel.com"   # Singapore cluster (universal; not a secret)
+    exotel_sms_sender: str = ""                        # DLT-approved header / sender id
+    exotel_dlt_entity_id: str = ""
+    exotel_dlt_template_id: str = ""
 
     # ── OTP dev/test bypass ─────────────────────────────────────────────────────
     # For development/testing: use a fixed code (and skip SMS) so you can log into
@@ -269,6 +281,52 @@ class Settings(BaseSettings):
             return self.celery_result_backend
         return _swap_redis_db(self.redis_url, 4)
 
+    def validate_required(self) -> None:
+        """Fail fast when REQUIRE_ENV is on and a secret / connection / endpoint that
+        MUST come from the env file is blank. Each check is conditioned on the feature
+        flag that actually uses the value, so a disabled feature never forces its
+        secret to be present. Raises one RuntimeError listing EVERY missing var so the
+        operator can fix the env file in a single pass (not crash-by-crash).
+
+        Set REQUIRE_ENV=true in .env.staging and .env.production; dev leaves it off."""
+        if not self.require_env:
+            return
+
+        # SMS is only truly live when Exotel is enabled AND the OTP test bypass is
+        # off. In test mode (e.g. staging) no SMS is sent, so the creds aren't needed.
+        sms_live = self.exotel_enabled and not self.otp_test_mode
+
+        # (field name, env var the operator sets, condition under which it's required)
+        checks: list[tuple[str, str, bool]] = [
+            ("database_url", "DATABASE_URL", True),
+            ("secret_key", "SECRET_KEY", True),
+            ("docehr_mcp_url", "DOCEHR_MCP_URL", self.docehr_enabled),
+            ("docehr_mcp_client_secret", "DOCEHR_MCP_CLIENT_SECRET", self.docehr_enabled),
+            ("embed_url", "EMBED_URL", self.knowledge_retrieval_enabled),
+            ("retrieval_url", "RETRIEVAL_URL", self.knowledge_retrieval_enabled),
+            ("exotel_sid", "EXOTEL_SID", sms_live),
+            ("exotel_api_key", "EXOTEL_API_KEY", sms_live),
+            ("exotel_api_token", "EXOTEL_API_TOKEN", sms_live),
+            ("exotel_sms_sender", "EXOTEL_SMS_SENDER", sms_live),
+            ("exotel_dlt_entity_id", "EXOTEL_DLT_ENTITY_ID", sms_live),
+            ("exotel_dlt_template_id", "EXOTEL_DLT_TEMPLATE_ID", sms_live),
+            ("razorpay_key_id", "RAZORPAY_KEY_ID", self.subscription_enabled),
+            ("razorpay_key_secret", "RAZORPAY_KEY_SECRET", self.subscription_enabled),
+            ("razorpay_webhook_secret", "RAZORPAY_WEBHOOK_SECRET", self.subscription_enabled),
+            ("gemini_api_key", "GEMINI_API_KEY", self.mdt_enabled or self.handwriting_transcription_enabled),
+        ]
+        # Guard against a secret_key left at the old baked dev value.
+        if self.secret_key == "dev_secret_change_in_prod":
+            self.secret_key = ""
+
+        missing = [env for field, env, required in checks if required and not getattr(self, field)]
+        if missing:
+            raise RuntimeError(
+                "REQUIRE_ENV is on but these variables are missing/blank in the env file: "
+                + ", ".join(sorted(missing))
+                + ". Add them to .env.staging / .env.production (or disable the related feature flag)."
+            )
+
     class Config:
         env_file = ".env"
         case_sensitive = False
@@ -276,4 +334,6 @@ class Settings(BaseSettings):
 
 @lru_cache()
 def get_settings() -> Settings:
-    return Settings()
+    settings = Settings()
+    settings.validate_required()
+    return settings

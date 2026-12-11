@@ -29,11 +29,27 @@ from .languages import Language, get as get_language
 
 log = logging.getLogger("pal.sarvam")
 
-# LiteLLM configuration for Gemma
-LITELLM_BASE_URL = os.getenv("OPENAI_API_BASE", "http://34.14.174.141:4000/v1")
-LITELLM_API_KEY = os.getenv("OPENAI_API_KEY", "sk-8cxtPKSUF-ENMMTD7pTnKg")
-LITELLM_MODEL = os.getenv("GEMINI_MODEL", "vertex_ai/google/gemma-4-26b-a4b-it-maas")
+# LiteLLM configuration for Gemma. The endpoint + key carry no baked defaults —
+# they must come from the env file (the same OPENAI_API_BASE / OPENAI_API_KEY the
+# API's llm_vertex client already requires). Under REQUIRE_ENV a blank value fails
+# fast when the LiteLLM voice path is in use.
+_REQUIRE_ENV = os.getenv("REQUIRE_ENV", "false").lower() in ("1", "true", "yes")
 USE_LITELLM = os.getenv("VOICE_USE_LITELLM", "true").lower() == "true"
+
+
+def _env(name: str, default: str = "", *, required: bool = False) -> str:
+    val = os.getenv(name, default)
+    if _REQUIRE_ENV and required and not val:
+        raise RuntimeError(
+            f"{name} must be set in the env file (REQUIRE_ENV is on). "
+            "Add it to .env.staging / .env.production."
+        )
+    return val
+
+
+LITELLM_BASE_URL = _env("OPENAI_API_BASE", "", required=USE_LITELLM)
+LITELLM_API_KEY = _env("OPENAI_API_KEY", "", required=USE_LITELLM)
+LITELLM_MODEL = os.getenv("GEMINI_MODEL", "vertex_ai/google/gemma-4-26b-a4b-it-maas")
 
 
 BASE_URL = os.getenv("SARVAM_BASE_URL", "https://api.sarvam.ai")
@@ -259,7 +275,17 @@ async def speech_to_text(
         }
 
 
-async def translate(text: str, *, source: str, target: str) -> str:
+async def translate(
+    text: str, *, source: str, target: str, mode: str = "modern-colloquial"
+) -> str:
+    """Translate text between languages.
+
+    mode:
+      - "modern-colloquial" (default): everyday speech; keeps common English
+        loanwords (code-mixed). Good for the spoken voice agent.
+      - "formal": renders English words into the target language's own vocabulary
+        — use this for chat answers the user wants fully in their language.
+    """
     async with httpx.AsyncClient(timeout=20.0) as http:
         r = await http.post(
             f"{BASE_URL}/translate",
@@ -267,7 +293,9 @@ async def translate(text: str, *, source: str, target: str) -> str:
                 "input": text,
                 "source_language_code": source,
                 "target_language_code": target,
-                "mode": "modern-colloquial",
+                "mode": mode,
+                "output_script": "fully-native",
+                "numerals_format": "international",
             },
             headers=_headers(),
         )

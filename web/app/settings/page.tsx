@@ -14,7 +14,7 @@ import { useUiPrefs, TEXT_SCALES } from '@/lib/useUiPrefs'
 import { useUiT } from '@/lib/ui-i18n'
 import { SUPPORTED_LANGUAGES } from '@/lib/languages'
 import { useTranslation } from '@/lib/useTranslation'
-import { updateProfile, clearAuth } from '@/lib/api-auth'
+import { updateProfile, clearAuth, deleteAccount } from '@/lib/api-auth'
 import { markSignedOut } from '@/lib/sessionCookie'
 import { getSubscriptionStatus, subscriptionAction, type SubscriptionStatus } from '@/lib/subscription-api'
 
@@ -29,6 +29,9 @@ export default function SettingsPage() {
   const [subBusy, setSubBusy] = useState(false)
   const [showAllLangs, setShowAllLangs] = useState(false)
   const [signOut, setSignOut] = useState(false)
+  const [delAccount, setDelAccount] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [delError, setDelError] = useState<string | null>(null)
   const [phone, setPhone] = useState('')
   const [consentAlways, setConsentAlways] = useState(false)
   const [analytics, setAnalytics] = useState(true)
@@ -62,6 +65,17 @@ export default function SettingsPage() {
   }
   function doSignOut() {
     clearAuth(); markSignedOut(); window.location.replace('/')
+  }
+  async function doDeleteAccount() {
+    setDeleting(true); setDelError(null)
+    try {
+      await deleteAccount()      // clears local auth on success
+      markSignedOut()
+      window.location.replace('/')
+    } catch (e) {
+      setDelError(e instanceof Error ? e.message : 'Could not delete your account')
+      setDeleting(false)
+    }
   }
 
   const langs = showAllLangs ? SUPPORTED_LANGUAGES : SUPPORTED_LANGUAGES.slice(0, 8)
@@ -141,6 +155,10 @@ export default function SettingsPage() {
             <button className="sw2" role="switch" aria-checked={analytics} aria-label="Share usage data" onClick={() => togglePref('pal_usage_analytics', analytics, setAnalytics)} /></div>
           <div className="it"><div className="tx"><b>{t('Download my data')}</b><span>A copy of everything PAL holds — coming soon</span></div>
             <button className="iconbtn" aria-label="Download my data" disabled style={{ opacity: .5 }}><Icon name="dl" /></button></div>
+          <div className="it" style={{ display: 'block' }}>
+            <div className="tx"><b style={{ color: 'var(--rose-deep)' }}>{t('Delete account')}</b><span>Permanently removes your account and all your data. This cannot be undone.</span></div>
+            <button className="btn danger" style={{ marginTop: '.6em' }} onClick={() => { setDelError(null); setDelAccount(true) }}>{t('Delete account')}</button>
+          </div>
         </div>
 
         <h2 className="s">{t('Account')}</h2>
@@ -159,6 +177,18 @@ export default function SettingsPage() {
           <div className="stack2">
             <button className="btn danger" onClick={doSignOut}>Sign out</button>
             <button className="btn sec" onClick={() => setSignOut(false)}>Stay signed in</button>
+          </div>
+        </div>
+      </div>
+
+      <div className={`overlay${delAccount ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label="Delete account" onClick={e => { if (e.target === e.currentTarget && !deleting) setDelAccount(false) }}>
+        <div className="sheet">
+          <h3>Delete your account?</h3>
+          <p className="muted" style={{ marginTop: '.3em' }}>This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account. <b>This cannot be undone.</b></p>
+          {delError && <p className="small" style={{ color: 'var(--rose-deep)', marginTop: '.4em' }}>{delError}</p>}
+          <div className="stack2">
+            <button className="btn danger" disabled={deleting} onClick={() => void doDeleteAccount()}>{deleting ? 'Deleting…' : 'Delete my account'}</button>
+            <button className="btn sec" disabled={deleting} onClick={() => setDelAccount(false)}>Keep my account</button>
           </div>
         </div>
       </div>

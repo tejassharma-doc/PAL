@@ -31,9 +31,17 @@ async def get_db() -> AsyncSession:
 
 
 async def init_db() -> None:
+    from sqlalchemy import text
     from models.base import Base
     async with engine.begin() as conn:
+        # Serialize first-boot init across uvicorn workers. With --workers 2, both
+        # processes run init_db() at once on a fresh DB and race: concurrent
+        # "CREATE EXTENSION IF NOT EXISTS" collides on pg_extension_name_index, and
+        # create_all can collide on enum/type creation. A transaction-scoped
+        # advisory lock makes the other worker wait, then find everything already
+        # present (all statements are IF-NOT-EXISTS, so it's a clean no-op).
+        await conn.execute(text("SELECT pg_advisory_xact_lock(727274)"))
         # Enable pgvector + pg_trgm extensions
-        await conn.execute(__import__("sqlalchemy").text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.execute(__import__("sqlalchemy").text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
         await conn.run_sync(Base.metadata.create_all)

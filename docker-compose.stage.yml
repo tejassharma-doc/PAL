@@ -1,0 +1,236 @@
+# STAGING stack — mirror of docker-compose.prod.yml, isolated from prod.
+#
+# Run it with .env.staging as the single source of secrets AND interpolation:
+#   docker compose --env-file .env.staging -f docker-compose.stage.yml up -d --build
+#   docker compose --env-file .env.staging -f docker-compose.stage.yml ps
+#
+# --env-file .env.staging  → supplies ${POSTGRES_PASSWORD}/${PAL_API_KEY}/${GEMINI_API_KEY}
+#                            at parse time; each service also loads it via `env_file`.
+# Project name `pal-staging` keeps volumes/network/DB fully separate from prod, and
+# every host port is shifted so the two stacks never collide.
+name: pal-staging
+
+services:
+  # PostgreSQL database with pgvector extension
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: pal-staging-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-pal}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5434:5432"  # staging DB (prod is 5433); localhost only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pal}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # Redis cache
+  redis:
+    image: redis:7-alpine
+    container_name: pal-staging-redis
+    ports:
+      - "127.0.0.1:6381:6379"  # staging redis (prod is 6380); localhost only
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # FastAPI backend
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    image: pal-staging-api:latest          # built once; reused by celery/flower below
+    container_name: pal-staging-api
+    env_file: .env.staging
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pal}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pal}
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: production
+    ports:
+      - "8011:8000"  # staging API (prod is 8001)
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - uploads:/app/uploads
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --workers 2
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # Celery worker — runs medication reminder tasks
+  celery-worker:
+    image: pal-staging-api:latest          # reuse the api image (same code, different command)
+    container_name: pal-staging-celery-worker
+    env_file: .env.staging
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pal}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pal}
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: production
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A celery_app worker -l info
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # Celery beat — fires the 60s medication scan tick
+  celery-beat:
+    image: pal-staging-api:latest          # reuse the api image (same code, different command)
+    container_name: pal-staging-celery-beat
+    env_file: .env.staging
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-pal}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-pal}
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: production
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: celery -A celery_app beat -l info
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # Flower — Celery monitoring dashboard (served behind nginx at /flower)
+  flower:
+    image: pal-staging-api:latest          # reuse the api image (same code, different command)
+    container_name: pal-staging-flower
+    env_file: .env.staging
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      ENVIRONMENT: production
+    depends_on:
+      redis:
+        condition: service_healthy
+    command: celery -A celery_app flower --port=5555 --url_prefix=flower
+    ports:
+      - "127.0.0.1:5556:5555"  # staging flower (prod is 5555); localhost only
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # Next.js frontend
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://staging.palcare.life
+    container_name: pal-staging-web
+    env_file: .env.staging
+    environment:
+      NEXT_PUBLIC_API_URL: https://staging.palcare.life
+      API_INTERNAL_URL: http://api:8000
+      NODE_ENV: production
+    ports:
+      - "3012:3000"  # staging web (prod is 3002)
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # MCP API server (webhook receiver)
+  mcp-api:
+    build:
+      context: ./mcp-server
+      dockerfile: Dockerfile
+    container_name: pal-staging-mcp-api
+    env_file: .env.staging
+    environment:
+      PORT: 3001
+      PAL_API_KEY: ${PAL_API_KEY}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-pal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-pal}
+    ports:
+      - "3013:3001"  # staging mcp-api (prod is 3003)
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:3001/health || exit 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+  # FastMCP server (tool calling for Gemma)
+  fastmcp:
+    build:
+      context: ./mcp-server-fastmcp
+      dockerfile: Dockerfile
+    container_name: pal-staging-fastmcp
+    env_file: .env.staging
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-pal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-pal}
+      PAL_API_KEY: ${PAL_API_KEY}
+      MCP_JWT_AUD: pal-mcp
+      MCP_JWT_TYP: mcp-access
+      MCP_AUTH_REQUIRED: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8012:8002"  # staging fastmcp (prod is 8002); localhost only
+    networks:
+      - pal-network
+
+  # Medical Data Toolkit — behind a profile (its ./mdt-source isn't in the repo).
+  # Staging normally skips it. To run it, add COMPOSE_PROFILES=mdt and provide mdt-source.
+  mdt:
+    profiles: ["mdt"]
+    build:
+      context: ./mdt-source
+      dockerfile: Dockerfile
+    container_name: pal-staging-mdt
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    ports:
+      - "8091:8080"  # staging mdt (prod is 8081)
+    volumes:
+      - ${LOINC_DIR:-/data/apps/docmode/PAL-staging/loinc-kb-minimal}:/data:ro
+    restart: unless-stopped
+    networks:
+      - pal-network
+
+volumes:
+  db_data:
+  redis_data:
+  uploads:
+
+networks:
+  pal-network:
+    driver: bridge
