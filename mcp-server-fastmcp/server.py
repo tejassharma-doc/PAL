@@ -12,13 +12,29 @@ from pydantic import BaseModel, field_validator
 from jose import JWTError, jwt
 import asyncpg
 
-# Environment configuration
+# When REQUIRE_ENV=true (set in .env.staging / .env.production), connection + secret
+# values must come from the env file — a blank one fails fast instead of silently
+# falling back to a dev default. Left off (default) for local dev.
+_REQUIRE_ENV = os.getenv("REQUIRE_ENV", "false").lower() in ("1", "true", "yes")
+
+
+def _env(name: str, default: str = "", *, required: bool = False) -> str:
+    val = os.getenv(name, default)
+    if _REQUIRE_ENV and required and not val:
+        raise RuntimeError(
+            f"{name} must be set in the env file (REQUIRE_ENV is on). "
+            "Add it to .env.staging / .env.production."
+        )
+    return val
+
+
+# Environment configuration (no baked creds under REQUIRE_ENV)
 DATABASE_URL = os.getenv("DATABASE_URL")
-POSTGRES_HOST = os.getenv("POSTGRES_HOST", "db")
+POSTGRES_HOST = _env("POSTGRES_HOST", "db", required=True)
 POSTGRES_PORT = int(os.getenv("POSTGRES_PORT", "5432"))
-POSTGRES_USER = os.getenv("POSTGRES_USER", "pal")
-POSTGRES_PASSWORD = os.getenv("POSTGRES_PASSWORD")
-POSTGRES_DB = os.getenv("POSTGRES_DB", "pal")
+POSTGRES_USER = _env("POSTGRES_USER", "pal", required=True)
+POSTGRES_PASSWORD = _env("POSTGRES_PASSWORD", "", required=True)
+POSTGRES_DB = _env("POSTGRES_DB", "pal", required=True)
 PAL_API_KEY = os.getenv("PAL_API_KEY", "")
 
 # ── MCP auth ───────────────────────────────────────────────────────────────
@@ -27,10 +43,11 @@ PAL_API_KEY = os.getenv("PAL_API_KEY", "")
 # uses, scoped to the caller's own patient ids, and it expires in ~2 minutes.
 # The server verifies signature + expiry + audience/type, then enforces that the
 # requested patient_id is inside the token's `pids` scope.
-# Default MUST equal the API's config.py `secret_key` default so that, whether
-# or not .env.production defines SECRET_KEY, this server and the API agree on the
-# signing key and the API-minted token verifies here.
-SECRET_KEY = os.getenv("SECRET_KEY", "dev_secret_change_in_prod")
+# No baked default: SECRET_KEY must match the API's (config.py `secret_key`), and
+# both now read it from the env file. Under REQUIRE_ENV a blank value fails fast
+# when MCP auth is on (otherwise API-minted tokens could never verify here).
+_MCP_AUTH_ON = os.getenv("MCP_AUTH_REQUIRED", "true").strip().lower() != "false"
+SECRET_KEY = _env("SECRET_KEY", "", required=_MCP_AUTH_ON)
 JWT_ALGORITHM = os.getenv("JWT_ALGORITHM") or os.getenv("ALGORITHM", "HS256")
 MCP_JWT_AUD = os.getenv("MCP_JWT_AUD", "pal-mcp")
 MCP_JWT_TYP = os.getenv("MCP_JWT_TYP", "mcp-access")

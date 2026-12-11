@@ -117,6 +117,7 @@ Pal Android claude/
 .env.*
 !.env.example
 !.env.staging.example
+!.env.appfile.example
 *.pem
 *.key
 
