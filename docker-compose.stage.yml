@@ -74,6 +74,7 @@ services:
     restart: unless-stopped
     networks:
       - pal-network
+      - pal-embed-net        # shared embedder network — reaches the single `pal-embed` container
 
   # Celery worker — runs medication reminder tasks
   celery-worker:
@@ -234,3 +235,8 @@ volumes:
 networks:
   pal-network:
     driver: bridge
+  # Shared across BOTH stacks so prod and staging reach the SAME embedder
+  # container (`pal-embed`). Create it once on the host before `up`:
+  #     docker network create pal-embed-net
+  pal-embed-net:
+    external: true
