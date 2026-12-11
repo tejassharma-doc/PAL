@@ -15,11 +15,21 @@ services:
       - /data/apps/docmode/hf-cache:/cache        # model downloads once, persists
     mem_limit: 5g                     # leave headroom for Postgres/pgvector on 8 GB
     cpus: 4
+    # Multi-homed: the ONE pal-embed container joins BOTH stacks' existing networks,
+    # so pal-prod-api AND pal-staging-api each resolve it as http://pal-embed:8080
+    # WITHOUT any change to the prod/staging compose files. Only the embedder sits
+    # on both networks; the api/db/redis of each stack stay isolated on their own,
+    # so there is no `db`/`redis` name collision between the stacks.
     networks:
-      - pal-embed-net                  # shared network: BOTH pal-prod-api and pal-staging-api reach it as http://pal-embed:8080
+      - prod-net
+      - staging-net
 
 networks:
-  # Dedicated, shared embedder network so prod AND staging can resolve pal-embed.
-  # Create it once on the host:  docker network create pal-embed-net
-  pal-embed-net:
+  # Prod stack's network. Verify the real name with:  docker network ls | grep pal
+  prod-net:
     external: true
+    name: pal-prod_pal-network
+  # Staging stack's network (stage compose sets `name: pal-staging`).
+  staging-net:
+    external: true
+    name: pal-staging_pal-network
