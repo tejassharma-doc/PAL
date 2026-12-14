@@ -69,6 +69,17 @@ const hi: Pack = {
   'Your measurements': 'आपके माप', 'Height': 'ऊँचाई', 'Weight': 'वज़न', 'Body mass index (BMI)': 'बॉडी मास इंडेक्स (BMI)', 'BMI status': 'BMI स्थिति', 'Relevant lab results': 'संबंधित लैब परिणाम', 'Test': 'जाँच', 'Result': 'परिणाम', 'Normal': 'सामान्य',
   'Version': 'संस्करण', 'of your plan.': 'आपकी योजना का।', 'Given by': 'द्वारा', 'your dietitian': 'आपके आहार विशेषज्ञ', 'on': 'को', "When it's updated, the new version replaces this one.": 'जब यह अपडेट होगी, तो नया संस्करण इसकी जगह ले लेगा।',
   'Early morning': 'सुबह जल्दी', 'Breakfast': 'नाश्ता', 'Mid morning': 'दोपहर से पहले', 'Lunch': 'दोपहर का भोजन', 'Tea time': 'चाय का समय', 'Evening meal': 'शाम का भोजन', 'Dinner': 'रात का भोजन', 'Meal': 'भोजन',
+  // Ask page
+  'Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.': 'अपने स्वास्थ्य के बारे में कुछ भी पूछें — अपनी भाषा में। मैं सहकर्मी-समीक्षित चिकित्सा साहित्य से उत्तर देता हूँ, और आपके लिए उत्तर देने में आपके रिकॉर्ड का उपयोग करता हूँ।',
+  'What is tuberculosis?': 'क्षय रोग (टीबी) क्या है?', 'Is my cholesterol okay?': 'क्या मेरा कोलेस्ट्रॉल ठीक है?', 'Symptoms of type 2 diabetes?': 'टाइप 2 मधुमेह के लक्षण?',
+  'See all past questions': 'सभी पिछले प्रश्न देखें', 'Recent': 'हाल के', 'Untitled': 'बिना शीर्षक', 'Used your record': 'आपका रिकॉर्ड उपयोग किया', 'General answer': 'सामान्य उत्तर',
+  'Second look': 'दूसरी नज़र', "Doesn't seem right? Get a second look": 'सही नहीं लगता? दूसरी राय लें',
+  'This may be a medical emergency': 'यह एक चिकित्सा आपातकाल हो सकता है', "Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.": 'आपका संदेश कुछ अत्यावश्यक बताता है। कृपया अभी मदद लें — PAL के उत्तर की प्रतीक्षा न करें।',
+  'Call 112 for emergency help': 'आपातकालीन मदद के लिए 112 पर कॉल करें', 'Call 108 for an ambulance': 'एम्बुलेंस के लिए 108 पर कॉल करें', "I'm safe, go back": 'मैं सुरक्षित हूँ, वापस जाएँ',
+  'Ask a question': 'प्रश्न पूछें', 'Listening… tap the mic to stop': 'सुन रहे हैं… रोकने के लिए माइक टैप करें', 'Send': 'भेजें', 'Stop recording': 'रिकॉर्डिंग रोकें', 'Ask by voice': 'आवाज़ से पूछें',
+  'Listening… speak your question in any language, then tap the mic to stop.': 'सुन रहे हैं… किसी भी भाषा में अपना प्रश्न बोलें, फिर रोकने के लिए माइक टैप करें।', 'PAL gives health information, not a diagnosis.': 'PAL स्वास्थ्य जानकारी देता है, निदान नहीं।', 'In an emergency call 112.': 'आपातकाल में 112 पर कॉल करें।',
+  'Transcribing…': 'लिप्यंतरण हो रहा है…', 'Voice message': 'आवाज़ संदेश', 'Voice recording isn’t supported on this device/browser.': 'इस डिवाइस/ब्राउज़र पर आवाज़ रिकॉर्डिंग समर्थित नहीं है।', 'Microphone permission was denied. Allow mic access to ask by voice.': 'माइक्रोफ़ोन अनुमति अस्वीकृत की गई। आवाज़ से पूछने के लिए माइक एक्सेस दें।',
+  'Finish setting up your profile to ask PAL about your health.': 'PAL से अपने स्वास्थ्य के बारे में पूछने के लिए अपनी प्रोफ़ाइल सेटअप पूरा करें।', 'Complete setup': 'सेटअप पूरा करें',
 }
 
 const mr: Pack = {
@@ -125,6 +136,17 @@ const mr: Pack = {
   'Your measurements': 'तुमची मापे', 'Height': 'उंची', 'Weight': 'वजन', 'Body mass index (BMI)': 'बॉडी मास इंडेक्स (BMI)', 'BMI status': 'BMI स्थिती', 'Relevant lab results': 'संबंधित लॅब निकाल', 'Test': 'चाचणी', 'Result': 'निकाल', 'Normal': 'सामान्य',
   'Version': 'आवृत्ती', 'of your plan.': 'तुमच्या योजनेची.', 'Given by': 'द्वारा', 'your dietitian': 'तुमचे आहारतज्ज्ञ', 'on': 'रोजी', "When it's updated, the new version replaces this one.": 'जेव्हा ती अपडेट होईल, तेव्हा नवीन आवृत्ती हिची जागा घेईल.',
   'Early morning': 'पहाटे', 'Breakfast': 'नाश्ता', 'Mid morning': 'सकाळी उशिरा', 'Lunch': 'दुपारचे जेवण', 'Tea time': 'चहाची वेळ', 'Evening meal': 'संध्याकाळचे जेवण', 'Dinner': 'रात्रीचे जेवण', 'Meal': 'जेवण',
+  // Ask page
+  'Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.': 'तुमच्या आरोग्याबद्दल काहीही विचारा — तुमच्या भाषेत. मी समवयस्क-पुनरावलोकित वैद्यकीय साहित्यातून उत्तर देतो, आणि तुमच्यासाठी उत्तर देण्यासाठी तुमचा रेकॉर्ड वापरतो.',
+  'What is tuberculosis?': 'क्षयरोग म्हणजे काय?', 'Is my cholesterol okay?': 'माझे कोलेस्ट्रॉल ठीक आहे का?', 'Symptoms of type 2 diabetes?': 'टाइप 2 मधुमेहाची लक्षणे?',
+  'See all past questions': 'सर्व मागील प्रश्न पहा', 'Recent': 'अलीकडील', 'Untitled': 'शीर्षकहीन', 'Used your record': 'तुमचा रेकॉर्ड वापरला', 'General answer': 'सामान्य उत्तर',
+  'Second look': 'दुसरी नजर', "Doesn't seem right? Get a second look": 'बरोबर वाटत नाही? दुसरे मत घ्या',
+  'This may be a medical emergency': 'ही वैद्यकीय आणीबाणी असू शकते', "Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.": 'तुमचा संदेश काहीतरी तातडीचे सांगतो. कृपया आत्ताच मदत घ्या — PAL च्या उत्तराची वाट पाहू नका.',
+  'Call 112 for emergency help': 'आणीबाणीच्या मदतीसाठी 112 वर कॉल करा', 'Call 108 for an ambulance': 'रुग्णवाहिकेसाठी 108 वर कॉल करा', "I'm safe, go back": 'मी सुरक्षित आहे, मागे जा',
+  'Ask a question': 'प्रश्न विचारा', 'Listening… tap the mic to stop': 'ऐकत आहे… थांबवण्यासाठी माइक टॅप करा', 'Send': 'पाठवा', 'Stop recording': 'रेकॉर्डिंग थांबवा', 'Ask by voice': 'आवाजाने विचारा',
+  'Listening… speak your question in any language, then tap the mic to stop.': 'ऐकत आहे… कोणत्याही भाषेत तुमचा प्रश्न बोला, मग थांबवण्यासाठी माइक टॅप करा.', 'PAL gives health information, not a diagnosis.': 'PAL आरोग्य माहिती देते, निदान नाही.', 'In an emergency call 112.': 'आणीबाणीत 112 वर कॉल करा.',
+  'Transcribing…': 'लिप्यंतरण होत आहे…', 'Voice message': 'आवाज संदेश', 'Voice recording isn’t supported on this device/browser.': 'या डिव्हाइस/ब्राउझरवर आवाज रेकॉर्डिंग समर्थित नाही.', 'Microphone permission was denied. Allow mic access to ask by voice.': 'मायक्रोफोन परवानगी नाकारली. आवाजाने विचारण्यासाठी माइक प्रवेश द्या.',
+  'Finish setting up your profile to ask PAL about your health.': 'PAL ला तुमच्या आरोग्याबद्दल विचारण्यासाठी तुमचे प्रोफाइल सेटअप पूर्ण करा.', 'Complete setup': 'सेटअप पूर्ण करा',
 }
 
 const gu: Pack = {
@@ -181,6 +203,17 @@ const gu: Pack = {
   'Your measurements': 'તમારા માપ', 'Height': 'ઊંચાઈ', 'Weight': 'વજન', 'Body mass index (BMI)': 'બૉડી માસ ઇન્ડેક્સ (BMI)', 'BMI status': 'BMI સ્થિતિ', 'Relevant lab results': 'સંબંધિત લૅબ પરિણામો', 'Test': 'પરીક્ષણ', 'Result': 'પરિણામ', 'Normal': 'સામાન્ય',
   'Version': 'આવૃત્તિ', 'of your plan.': 'તમારી યોજનાની.', 'Given by': 'દ્વારા', 'your dietitian': 'તમારા આહારશાસ્ત્રી', 'on': 'ના રોજ', "When it's updated, the new version replaces this one.": 'જ્યારે તે અપડેટ થશે, ત્યારે નવી આવૃત્તિ આની જગ્યા લેશે.',
   'Early morning': 'વહેલી સવાર', 'Breakfast': 'નાસ્તો', 'Mid morning': 'સવાર પછી', 'Lunch': 'બપોરનું ભોજન', 'Tea time': 'ચાનો સમય', 'Evening meal': 'સાંજનું ભોજન', 'Dinner': 'રાત્રિભોજન', 'Meal': 'ભોજન',
+  // Ask page
+  'Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.': 'તમારા સ્વાસ્થ્ય વિશે કંઈપણ પૂછો — તમારી ભાષામાં. હું સમકક્ષ-સમીક્ષિત તબીબી સાહિત્યમાંથી જવાબ આપું છું, અને તમારા માટે જવાબ આપવા તમારા રેકોર્ડનો ઉપયોગ કરું છું.',
+  'What is tuberculosis?': 'ક્ષય રોગ શું છે?', 'Is my cholesterol okay?': 'શું મારું કોલેસ્ટ્રોલ બરાબર છે?', 'Symptoms of type 2 diabetes?': 'ટાઇપ 2 ડાયાબિટીસના લક્ષણો?',
+  'See all past questions': 'બધા ભૂતકાળના પ્રશ્નો જુઓ', 'Recent': 'તાજેતરના', 'Untitled': 'શીર્ષક વિનાનું', 'Used your record': 'તમારો રેકોર્ડ વાપર્યો', 'General answer': 'સામાન્ય જવાબ',
+  'Second look': 'બીજી નજર', "Doesn't seem right? Get a second look": 'બરાબર નથી લાગતું? બીજો અભિપ્રાય મેળવો',
+  'This may be a medical emergency': 'આ તબીબી કટોકટી હોઈ શકે છે', "Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.": 'તમારો સંદેશ કંઈક તાકીદનું જણાવે છે. કૃપા કરીને હમણાં જ મદદ મેળવો — PAL ના જવાબની રાહ ન જુઓ.',
+  'Call 112 for emergency help': 'કટોકટી મદદ માટે 112 પર કૉલ કરો', 'Call 108 for an ambulance': 'એમ્બ્યુલન્સ માટે 108 પર કૉલ કરો', "I'm safe, go back": 'હું સુરક્ષિત છું, પાછા જાઓ',
+  'Ask a question': 'પ્રશ્ન પૂછો', 'Listening… tap the mic to stop': 'સાંભળી રહ્યા છીએ… રોકવા માઇક ટૅપ કરો', 'Send': 'મોકલો', 'Stop recording': 'રેકોર્ડિંગ રોકો', 'Ask by voice': 'અવાજથી પૂછો',
+  'Listening… speak your question in any language, then tap the mic to stop.': 'સાંભળી રહ્યા છીએ… કોઈપણ ભાષામાં તમારો પ્રશ્ન બોલો, પછી રોકવા માઇક ટૅપ કરો.', 'PAL gives health information, not a diagnosis.': 'PAL સ્વાસ્થ્ય માહિતી આપે છે, નિદાન નહીં.', 'In an emergency call 112.': 'કટોકટીમાં 112 પર કૉલ કરો.',
+  'Transcribing…': 'લિપ્યંતરણ થઈ રહ્યું છે…', 'Voice message': 'અવાજ સંદેશ', 'Voice recording isn’t supported on this device/browser.': 'આ ઉપકરણ/બ્રાઉઝર પર અવાજ રેકોર્ડિંગ સમર્થિત નથી.', 'Microphone permission was denied. Allow mic access to ask by voice.': 'માઇક્રોફોન પરવાનગી નકારી. અવાજથી પૂછવા માઇક ઍક્સેસ આપો.',
+  'Finish setting up your profile to ask PAL about your health.': 'PAL ને તમારા સ્વાસ્થ્ય વિશે પૂછવા તમારી પ્રોફાઇલ સેટઅપ પૂર્ણ કરો.', 'Complete setup': 'સેટઅપ પૂર્ણ કરો',
 }
 
 const ta: Pack = {
@@ -237,6 +270,17 @@ const ta: Pack = {
   'Your measurements': 'உங்கள் அளவீடுகள்', 'Height': 'உயரம்', 'Weight': 'எடை', 'Body mass index (BMI)': 'உடல் நிறை குறியீடு (BMI)', 'BMI status': 'BMI நிலை', 'Relevant lab results': 'தொடர்புடைய ஆய்வக முடிவுகள்', 'Test': 'பரிசோதனை', 'Result': 'முடிவு', 'Normal': 'சாதாரணம்',
   'Version': 'பதிப்பு', 'of your plan.': 'உங்கள் திட்டத்தின்.', 'Given by': 'வழங்கியவர்', 'your dietitian': 'உங்கள் ஊட்டச்சத்து நிபுணர்', 'on': 'அன்று', "When it's updated, the new version replaces this one.": 'அது புதுப்பிக்கப்படும்போது, புதிய பதிப்பு இதை மாற்றும்.',
   'Early morning': 'அதிகாலை', 'Breakfast': 'காலை உணவு', 'Mid morning': 'நண்பகலுக்கு முன்', 'Lunch': 'மதிய உணவு', 'Tea time': 'தேநீர் நேரம்', 'Evening meal': 'மாலை உணவு', 'Dinner': 'இரவு உணவு', 'Meal': 'உணவு',
+  // Ask page
+  'Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.': 'உங்கள் ஆரோக்கியம் குறித்து எதையும் கேளுங்கள் — உங்கள் மொழியில். நான் சக-மதிப்பாய்வு செய்யப்பட்ட மருத்துவ இலக்கியத்திலிருந்து பதிலளிக்கிறேன், மேலும் உங்களுக்காக பதிலளிக்க உங்கள் பதிவைப் பயன்படுத்துகிறேன்.',
+  'What is tuberculosis?': 'காசநோய் என்றால் என்ன?', 'Is my cholesterol okay?': 'என் கொலஸ்ட்ரால் சரியாக உள்ளதா?', 'Symptoms of type 2 diabetes?': 'வகை 2 நீரிழிவின் அறிகுறிகள்?',
+  'See all past questions': 'அனைத்து முந்தைய கேள்விகளையும் பார்க்கவும்', 'Recent': 'சமீபத்திய', 'Untitled': 'தலைப்பு இல்லாதது', 'Used your record': 'உங்கள் பதிவைப் பயன்படுத்தியது', 'General answer': 'பொதுவான பதில்',
+  'Second look': 'இரண்டாவது பார்வை', "Doesn't seem right? Get a second look": 'சரியாகத் தெரியவில்லையா? இரண்டாவது கருத்தைப் பெறுங்கள்',
+  'This may be a medical emergency': 'இது மருத்துவ அவசரநிலையாக இருக்கலாம்', "Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.": 'உங்கள் செய்தி அவசரமான ஒன்றைக் குறிப்பிடுகிறது. தயவுசெய்து இப்போதே உதவி பெறுங்கள் — PAL இன் பதிலுக்காகக் காத்திருக்க வேண்டாம்.',
+  'Call 112 for emergency help': 'அவசர உதவிக்கு 112 ஐ அழைக்கவும்', 'Call 108 for an ambulance': 'ஆம்புலன்ஸுக்கு 108 ஐ அழைக்கவும்', "I'm safe, go back": 'நான் பாதுகாப்பாக இருக்கிறேன், திரும்பிச் செல்',
+  'Ask a question': 'கேள்வி கேளுங்கள்', 'Listening… tap the mic to stop': 'கேட்கிறேன்… நிறுத்த மைக்கைத் தட்டவும்', 'Send': 'அனுப்பு', 'Stop recording': 'பதிவை நிறுத்து', 'Ask by voice': 'குரலில் கேளுங்கள்',
+  'Listening… speak your question in any language, then tap the mic to stop.': 'கேட்கிறேன்… எந்த மொழியிலும் உங்கள் கேள்வியைப் பேசுங்கள், பிறகு நிறுத்த மைக்கைத் தட்டவும்.', 'PAL gives health information, not a diagnosis.': 'PAL ஆரோக்கியத் தகவலை வழங்குகிறது, நோயறிதலை அல்ல.', 'In an emergency call 112.': 'அவசரநிலையில் 112 ஐ அழைக்கவும்.',
+  'Transcribing…': 'படியெடுக்கிறேன்…', 'Voice message': 'குரல் செய்தி', 'Voice recording isn’t supported on this device/browser.': 'இந்த சாதனம்/உலாவியில் குரல் பதிவு ஆதரிக்கப்படவில்லை.', 'Microphone permission was denied. Allow mic access to ask by voice.': 'மைக்ரோஃபோன் அனுமதி மறுக்கப்பட்டது. குரலில் கேட்க மைக் அணுகலை அனுமதிக்கவும்.',
+  'Finish setting up your profile to ask PAL about your health.': 'PAL இடம் உங்கள் ஆரோக்கியம் குறித்து கேட்க உங்கள் சுயவிவரத்தை அமைத்து முடிக்கவும்.', 'Complete setup': 'அமைப்பை முடிக்கவும்',
 }
 
 const te: Pack = {
@@ -293,6 +337,17 @@ const te: Pack = {
   'Your measurements': 'మీ కొలతలు', 'Height': 'ఎత్తు', 'Weight': 'బరువు', 'Body mass index (BMI)': 'బాడీ మాస్ ఇండెక్స్ (BMI)', 'BMI status': 'BMI స్థితి', 'Relevant lab results': 'సంబంధిత ల్యాబ్ ఫలితాలు', 'Test': 'పరీక్ష', 'Result': 'ఫలితం', 'Normal': 'సాధారణం',
   'Version': 'వెర్షన్', 'of your plan.': 'మీ ప్రణాళికది.', 'Given by': 'ఇచ్చినవారు', 'your dietitian': 'మీ ఆహార నిపుణుడు', 'on': 'నాడు', "When it's updated, the new version replaces this one.": 'ఇది నవీకరించబడినప్పుడు, కొత్త వెర్షన్ దీన్ని భర్తీ చేస్తుంది.',
   'Early morning': 'తెల్లవారుజామున', 'Breakfast': 'అల్పాహారం', 'Mid morning': 'ఉదయం మధ్యలో', 'Lunch': 'మధ్యాహ్న భోజనం', 'Tea time': 'టీ సమయం', 'Evening meal': 'సాయంత్ర భోజనం', 'Dinner': 'రాత్రి భోజనం', 'Meal': 'భోజనం',
+  // Ask page
+  'Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.': 'మీ ఆరోగ్యం గురించి ఏదైనా అడగండి — మీ భాషలో. నేను పీర్-రివ్యూడ్ వైద్య సాహిత్యం నుండి సమాధానం ఇస్తాను, మరియు మీ కోసం సమాధానం ఇవ్వడానికి మీ రికార్డును ఉపయోగిస్తాను.',
+  'What is tuberculosis?': 'క్షయవ్యాధి అంటే ఏమిటి?', 'Is my cholesterol okay?': 'నా కొలెస్ట్రాల్ సరిగ్గా ఉందా?', 'Symptoms of type 2 diabetes?': 'టైప్ 2 మధుమేహం లక్షణాలు?',
+  'See all past questions': 'అన్ని గత ప్రశ్నలను చూడండి', 'Recent': 'ఇటీవలి', 'Untitled': 'శీర్షిక లేనిది', 'Used your record': 'మీ రికార్డును ఉపయోగించారు', 'General answer': 'సాధారణ సమాధానం',
+  'Second look': 'రెండవ పరిశీలన', "Doesn't seem right? Get a second look": 'సరిగ్గా అనిపించడం లేదా? రెండవ అభిప్రాయం పొందండి',
+  'This may be a medical emergency': 'ఇది వైద్య అత్యవసర పరిస్థితి కావచ్చు', "Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.": 'మీ సందేశం అత్యవసరమైనదాన్ని సూచిస్తోంది. దయచేసి ఇప్పుడే సహాయం పొందండి — PAL సమాధానం కోసం వేచి ఉండకండి.',
+  'Call 112 for emergency help': 'అత్యవసర సహాయం కోసం 112కి కాల్ చేయండి', 'Call 108 for an ambulance': 'అంబులెన్స్ కోసం 108కి కాల్ చేయండి', "I'm safe, go back": 'నేను సురక్షితంగా ఉన్నాను, వెనక్కి వెళ్లండి',
+  'Ask a question': 'ప్రశ్న అడగండి', 'Listening… tap the mic to stop': 'వింటున్నాను… ఆపడానికి మైక్ నొక్కండి', 'Send': 'పంపు', 'Stop recording': 'రికార్డింగ్ ఆపు', 'Ask by voice': 'వాయిస్ ద్వారా అడగండి',
+  'Listening… speak your question in any language, then tap the mic to stop.': 'వింటున్నాను… ఏ భాషలోనైనా మీ ప్రశ్నను మాట్లాడండి, ఆపై ఆపడానికి మైక్ నొక్కండి.', 'PAL gives health information, not a diagnosis.': 'PAL ఆరోగ్య సమాచారం ఇస్తుంది, రోగ నిర్ధారణ కాదు.', 'In an emergency call 112.': 'అత్యవసర పరిస్థితిలో 112కి కాల్ చేయండి.',
+  'Transcribing…': 'లిప్యంతరీకరిస్తోంది…', 'Voice message': 'వాయిస్ సందేశం', 'Voice recording isn’t supported on this device/browser.': 'ఈ పరికరం/బ్రౌజర్‌లో వాయిస్ రికార్డింగ్ మద్దతు లేదు.', 'Microphone permission was denied. Allow mic access to ask by voice.': 'మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. వాయిస్ ద్వారా అడగడానికి మైక్ యాక్సెస్ ఇవ్వండి.',
+  'Finish setting up your profile to ask PAL about your health.': 'PALను మీ ఆరోగ్యం గురించి అడగడానికి మీ ప్రొఫైల్ సెటప్ పూర్తి చేయండి.', 'Complete setup': 'సెటప్ పూర్తి చేయండి',
 }
 
 const bn: Pack = {
@@ -349,6 +404,17 @@ const bn: Pack = {
   'Your measurements': 'আপনার পরিমাপ', 'Height': 'উচ্চতা', 'Weight': 'ওজন', 'Body mass index (BMI)': 'বডি মাস ইনডেক্স (BMI)', 'BMI status': 'BMI অবস্থা', 'Relevant lab results': 'প্রাসঙ্গিক ল্যাব ফলাফল', 'Test': 'পরীক্ষা', 'Result': 'ফলাফল', 'Normal': 'স্বাভাবিক',
   'Version': 'সংস্করণ', 'of your plan.': 'আপনার পরিকল্পনার।', 'Given by': 'প্রদানকারী', 'your dietitian': 'আপনার পুষ্টিবিদ', 'on': 'তারিখে', "When it's updated, the new version replaces this one.": 'যখন এটি আপডেট হবে, নতুন সংস্করণ এটি প্রতিস্থাপন করবে।',
   'Early morning': 'ভোরবেলা', 'Breakfast': 'সকালের নাস্তা', 'Mid morning': 'সকাল গড়িয়ে', 'Lunch': 'দুপুরের খাবার', 'Tea time': 'চায়ের সময়', 'Evening meal': 'সন্ধ্যার খাবার', 'Dinner': 'রাতের খাবার', 'Meal': 'খাবার',
+  // Ask page
+  'Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.': 'আপনার স্বাস্থ্য সম্পর্কে যেকোনো কিছু জিজ্ঞাসা করুন — আপনার নিজের ভাষায়। আমি পিয়ার-রিভিউড চিকিৎসা সাহিত্য থেকে উত্তর দিই, এবং আপনার জন্য উত্তর দিতে আপনার রেকর্ড ব্যবহার করি।',
+  'What is tuberculosis?': 'যক্ষ্মা কী?', 'Is my cholesterol okay?': 'আমার কোলেস্টেরল কি ঠিক আছে?', 'Symptoms of type 2 diabetes?': 'টাইপ 2 ডায়াবেটিসের লক্ষণ?',
+  'See all past questions': 'সব অতীত প্রশ্ন দেখুন', 'Recent': 'সাম্প্রতিক', 'Untitled': 'শিরোনামহীন', 'Used your record': 'আপনার রেকর্ড ব্যবহার করা হয়েছে', 'General answer': 'সাধারণ উত্তর',
+  'Second look': 'দ্বিতীয় দৃষ্টি', "Doesn't seem right? Get a second look": 'ঠিক মনে হচ্ছে না? দ্বিতীয় মত নিন',
+  'This may be a medical emergency': 'এটি একটি চিকিৎসা জরুরি অবস্থা হতে পারে', "Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.": 'আপনার বার্তা কিছু জরুরি উল্লেখ করছে। অনুগ্রহ করে এখনই সাহায্য নিন — PAL এর উত্তরের জন্য অপেক্ষা করবেন না।',
+  'Call 112 for emergency help': 'জরুরি সাহায্যের জন্য 112 এ কল করুন', 'Call 108 for an ambulance': 'অ্যাম্বুলেন্সের জন্য 108 এ কল করুন', "I'm safe, go back": 'আমি নিরাপদ, ফিরে যান',
+  'Ask a question': 'একটি প্রশ্ন জিজ্ঞাসা করুন', 'Listening… tap the mic to stop': 'শুনছি… থামাতে মাইক ট্যাপ করুন', 'Send': 'পাঠান', 'Stop recording': 'রেকর্ডিং বন্ধ করুন', 'Ask by voice': 'কণ্ঠে জিজ্ঞাসা করুন',
+  'Listening… speak your question in any language, then tap the mic to stop.': 'শুনছি… যেকোনো ভাষায় আপনার প্রশ্ন বলুন, তারপর থামাতে মাইক ট্যাপ করুন।', 'PAL gives health information, not a diagnosis.': 'PAL স্বাস্থ্য তথ্য দেয়, রোগ নির্ণয় নয়।', 'In an emergency call 112.': 'জরুরি অবস্থায় 112 এ কল করুন।',
+  'Transcribing…': 'প্রতিলিপি করা হচ্ছে…', 'Voice message': 'কণ্ঠ বার্তা', 'Voice recording isn’t supported on this device/browser.': 'এই ডিভাইস/ব্রাউজারে কণ্ঠ রেকর্ডিং সমর্থিত নয়।', 'Microphone permission was denied. Allow mic access to ask by voice.': 'মাইক্রোফোন অনুমতি অস্বীকার করা হয়েছে। কণ্ঠে জিজ্ঞাসা করতে মাইক অ্যাক্সেস দিন।',
+  'Finish setting up your profile to ask PAL about your health.': 'PAL কে আপনার স্বাস্থ্য সম্পর্কে জিজ্ঞাসা করতে আপনার প্রোফাইল সেটআপ সম্পূর্ণ করুন।', 'Complete setup': 'সেটআপ সম্পূর্ণ করুন',
 }
 
 const kn: Pack = {
@@ -405,6 +471,17 @@ const kn: Pack = {
   'Your measurements': 'ನಿಮ್ಮ ಅಳತೆಗಳು', 'Height': 'ಎತ್ತರ', 'Weight': 'ತೂಕ', 'Body mass index (BMI)': 'ದೇಹ ದ್ರವ್ಯರಾಶಿ ಸೂಚ್ಯಂಕ (BMI)', 'BMI status': 'BMI ಸ್ಥಿತಿ', 'Relevant lab results': 'ಸಂಬಂಧಿತ ಲ್ಯಾಬ್ ಫಲಿತಾಂಶಗಳು', 'Test': 'ಪರೀಕ್ಷೆ', 'Result': 'ಫಲಿತಾಂಶ', 'Normal': 'ಸಾಮಾನ್ಯ',
   'Version': 'ಆವೃತ್ತಿ', 'of your plan.': 'ನಿಮ್ಮ ಯೋಜನೆಯ.', 'Given by': 'ನೀಡಿದವರು', 'your dietitian': 'ನಿಮ್ಮ ಆಹಾರ ತಜ್ಞ', 'on': 'ರಂದು', "When it's updated, the new version replaces this one.": 'ಇದನ್ನು ನವೀಕರಿಸಿದಾಗ, ಹೊಸ ಆವೃತ್ತಿ ಇದನ್ನು ಬದಲಾಯಿಸುತ್ತದೆ.',
   'Early morning': 'ಮುಂಜಾನೆ', 'Breakfast': 'ಬೆಳಗಿನ ಉಪಾಹಾರ', 'Mid morning': 'ಮಧ್ಯಾಹ್ನದ ಮುನ್ನ', 'Lunch': 'ಮಧ್ಯಾಹ್ನದ ಊಟ', 'Tea time': 'ಚಹಾ ಸಮಯ', 'Evening meal': 'ಸಂಜೆಯ ಊಟ', 'Dinner': 'ರಾತ್ರಿ ಊಟ', 'Meal': 'ಊಟ',
+  // Ask page
+  'Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.': 'ನಿಮ್ಮ ಆರೋಗ್ಯದ ಬಗ್ಗೆ ಏನನ್ನಾದರೂ ಕೇಳಿ — ನಿಮ್ಮ ಸ್ವಂತ ಭಾಷೆಯಲ್ಲಿ. ನಾನು ಪೀರ್-ರಿವ್ಯೂಡ್ ವೈದ್ಯಕೀಯ ಸಾಹಿತ್ಯದಿಂದ ಉತ್ತರಿಸುತ್ತೇನೆ, ಮತ್ತು ನಿಮಗಾಗಿ ಉತ್ತರಿಸಲು ನಿಮ್ಮ ದಾಖಲೆಯನ್ನು ಬಳಸುತ್ತೇನೆ.',
+  'What is tuberculosis?': 'ಕ್ಷಯರೋಗ ಎಂದರೇನು?', 'Is my cholesterol okay?': 'ನನ್ನ ಕೊಲೆಸ್ಟ್ರಾಲ್ ಸರಿಯಾಗಿದೆಯೇ?', 'Symptoms of type 2 diabetes?': 'ಟೈಪ್ 2 ಮಧುಮೇಹದ ಲಕ್ಷಣಗಳು?',
+  'See all past questions': 'ಎಲ್ಲಾ ಹಿಂದಿನ ಪ್ರಶ್ನೆಗಳನ್ನು ನೋಡಿ', 'Recent': 'ಇತ್ತೀಚಿನ', 'Untitled': 'ಶೀರ್ಷಿಕೆ ಇಲ್ಲದ', 'Used your record': 'ನಿಮ್ಮ ದಾಖಲೆಯನ್ನು ಬಳಸಲಾಗಿದೆ', 'General answer': 'ಸಾಮಾನ್ಯ ಉತ್ತರ',
+  'Second look': 'ಎರಡನೇ ನೋಟ', "Doesn't seem right? Get a second look": 'ಸರಿ ಅನಿಸುತ್ತಿಲ್ಲವೇ? ಎರಡನೇ ಅಭಿಪ್ರಾಯ ಪಡೆಯಿರಿ',
+  'This may be a medical emergency': 'ಇದು ವೈದ್ಯಕೀಯ ತುರ್ತುಸ್ಥಿತಿಯಾಗಿರಬಹುದು', "Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.": 'ನಿಮ್ಮ ಸಂದೇಶವು ತುರ್ತಾದ ಏನನ್ನೋ ಸೂಚಿಸುತ್ತದೆ. ದಯವಿಟ್ಟು ಈಗಲೇ ಸಹಾಯ ಪಡೆಯಿರಿ — PAL ಉತ್ತರಕ್ಕಾಗಿ ಕಾಯಬೇಡಿ.',
+  'Call 112 for emergency help': 'ತುರ್ತು ಸಹಾಯಕ್ಕಾಗಿ 112 ಗೆ ಕರೆ ಮಾಡಿ', 'Call 108 for an ambulance': 'ಆಂಬ್ಯುಲೆನ್ಸ್‌ಗಾಗಿ 108 ಗೆ ಕರೆ ಮಾಡಿ', "I'm safe, go back": 'ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ, ಹಿಂತಿರುಗಿ',
+  'Ask a question': 'ಪ್ರಶ್ನೆ ಕೇಳಿ', 'Listening… tap the mic to stop': 'ಕೇಳುತ್ತಿದ್ದೇನೆ… ನಿಲ್ಲಿಸಲು ಮೈಕ್ ಟ್ಯಾಪ್ ಮಾಡಿ', 'Send': 'ಕಳುಹಿಸಿ', 'Stop recording': 'ರೆಕಾರ್ಡಿಂಗ್ ನಿಲ್ಲಿಸಿ', 'Ask by voice': 'ಧ್ವನಿಯ ಮೂಲಕ ಕೇಳಿ',
+  'Listening… speak your question in any language, then tap the mic to stop.': 'ಕೇಳುತ್ತಿದ್ದೇನೆ… ಯಾವುದೇ ಭಾಷೆಯಲ್ಲಿ ನಿಮ್ಮ ಪ್ರಶ್ನೆಯನ್ನು ಮಾತನಾಡಿ, ನಂತರ ನಿಲ್ಲಿಸಲು ಮೈಕ್ ಟ್ಯಾಪ್ ಮಾಡಿ.', 'PAL gives health information, not a diagnosis.': 'PAL ಆರೋಗ್ಯ ಮಾಹಿತಿ ನೀಡುತ್ತದೆ, ರೋಗ ನಿರ್ಣಯವಲ್ಲ.', 'In an emergency call 112.': 'ತುರ್ತುಸ್ಥಿತಿಯಲ್ಲಿ 112 ಗೆ ಕರೆ ಮಾಡಿ.',
+  'Transcribing…': 'ಲಿಪ್ಯಂತರ ಮಾಡಲಾಗುತ್ತಿದೆ…', 'Voice message': 'ಧ್ವನಿ ಸಂದೇಶ', 'Voice recording isn’t supported on this device/browser.': 'ಈ ಸಾಧನ/ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಧ್ವನಿ ರೆಕಾರ್ಡಿಂಗ್ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ.', 'Microphone permission was denied. Allow mic access to ask by voice.': 'ಮೈಕ್ರೋಫೋನ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ. ಧ್ವನಿಯ ಮೂಲಕ ಕೇಳಲು ಮೈಕ್ ಪ್ರವೇಶ ನೀಡಿ.',
+  'Finish setting up your profile to ask PAL about your health.': 'PAL ಗೆ ನಿಮ್ಮ ಆರೋಗ್ಯದ ಬಗ್ಗೆ ಕೇಳಲು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಸೆಟಪ್ ಪೂರ್ಣಗೊಳಿಸಿ.', 'Complete setup': 'ಸೆಟಪ್ ಪೂರ್ಣಗೊಳಿಸಿ',
 }
 
 const PACKS: Record<string, Pack> = { hi, mr, gu, ta, te, bn, kn }

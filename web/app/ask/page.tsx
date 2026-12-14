@@ -15,6 +15,7 @@ import { PalVoice } from '@/components/PalEmblem'
 import Markdown, { CopyAnswerButton } from '@/components/Markdown'
 import { askHermes, askHermesStream, askHermesVoice } from '@/lib/hermes-api'
 import { listConversations, getConversationTurns, type ConversationSummary } from '@/lib/api'
+import { useUiT } from '@/lib/ui-i18n'
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string; thinking?: boolean; secondLook?: boolean; error?: boolean }
 
@@ -23,6 +24,7 @@ const SOS_WORDS = ['chest pain', "can't breathe", 'cant breathe', 'stroke', 'sui
 function AskInner() {
   const router = useRouter()
   const sp = useSearchParams()
+  const { t } = useUiT()
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
@@ -101,7 +103,7 @@ function AskInner() {
     const id = Date.now().toString()
     setMsgs(p => [
       ...p,
-      { id: `u-${id}`, role: 'user', text: '🎤 Transcribing…' },
+      { id: `u-${id}`, role: 'user', text: `🎤 ${t('Transcribing…')}` },
       { id: `a-${id}`, role: 'assistant', text: '', thinking: true },
     ])
     try {
@@ -115,7 +117,7 @@ function AskInner() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not process the recording.'
       setMsgs(p => p.map(m =>
-        m.id === `u-${id}` ? { ...m, text: '🎤 Voice message' }
+        m.id === `u-${id}` ? { ...m, text: `🎤 ${t('Voice message')}` }
           : m.id === `a-${id}` ? { ...m, thinking: false, error: true, text: `⚠ ${msg}` } : m))
     } finally { setBusy(false) }
   }
@@ -123,7 +125,7 @@ function AskInner() {
   async function startRecording() {
     if (busy || recording) return
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setMsgs(p => [...p, { id: `e-${Date.now()}`, role: 'assistant', error: true, text: '⚠ Voice recording isn’t supported on this device/browser.' }])
+      setMsgs(p => [...p, { id: `e-${Date.now()}`, role: 'assistant', error: true, text: `⚠ ${t('Voice recording isn’t supported on this device/browser.')}` }])
       return
     }
     try {
@@ -140,7 +142,7 @@ function AskInner() {
       mr.start()
       setRecording(true)
     } catch {
-      setMsgs(p => [...p, { id: `e-${Date.now()}`, role: 'assistant', error: true, text: '⚠ Microphone permission was denied. Allow mic access to ask by voice.' }])
+      setMsgs(p => [...p, { id: `e-${Date.now()}`, role: 'assistant', error: true, text: `⚠ ${t('Microphone permission was denied. Allow mic access to ask by voice.')}` }])
     }
   }
 
@@ -155,7 +157,7 @@ function AskInner() {
     try {
       const turns = await getConversationTurns(c.id)
       conversationId.current = c.id
-      setMsgs(turns.map((t, i) => ({ id: `t-${i}`, role: t.role, text: t.content })))
+      setMsgs(turns.map((tn, i) => ({ id: `t-${i}`, role: tn.role, text: tn.content })))
       setSos(null)
     } catch { /* ignore */ } finally { setBusy(false) }
   }
@@ -165,40 +167,40 @@ function AskInner() {
 
   if (noPatient) {
     return (
-      <AppShell active="ask" title="Ask PAL">
-        <div className="page narrow"><article className="card"><p className="muted">Finish setting up your profile to ask PAL about your health.</p><div className="row" style={{ marginTop: '.8em' }}><button className="btn pri" onClick={() => router.push('/onboarding')}>Complete setup</button></div></article></div>
+      <AppShell active="ask" title={t('Ask PAL')}>
+        <div className="page narrow"><article className="card"><p className="muted">{t('Finish setting up your profile to ask PAL about your health.')}</p><div className="row" style={{ marginTop: '.8em' }}><button className="btn pri" onClick={() => router.push('/onboarding')}>{t('Complete setup')}</button></div></article></div>
       </AppShell>
     )
   }
 
   return (
-    <AppShell active="ask" title="Ask PAL">
+    <AppShell active="ask" title={t('Ask PAL')}>
       <div className="askwrap">
-        <aside className="threads" aria-label="Past questions">
-          <button className="btn pri newq" onClick={newQuestion}><Icon name="plus" /> New question</button>
-          <button className="btn ghost" style={{ padding: '0 .3em', minHeight: '2.6em' }} onClick={() => router.push('/history')}>See all past questions</button>
-          {threads.length > 0 && <h4>Recent</h4>}
-          {threads.slice(0, 12).map(t => (
-            <button key={t.id} className="th" aria-current={conversationId.current === t.id} onClick={() => void openThread(t)}>
-              {t.title || 'Untitled'}<small>{t.scope_tag && /record|phi|personal|patient/i.test(t.scope_tag) ? 'Used your record' : 'General answer'}</small>
+        <aside className="threads" aria-label={t('Past questions')}>
+          <button className="btn pri newq" onClick={newQuestion}><Icon name="plus" /> {t('New question')}</button>
+          <button className="btn ghost" style={{ padding: '0 .3em', minHeight: '2.6em' }} onClick={() => router.push('/history')}>{t('See all past questions')}</button>
+          {threads.length > 0 && <h4>{t('Recent')}</h4>}
+          {threads.slice(0, 12).map(th => (
+            <button key={th.id} className="th" aria-current={conversationId.current === th.id} onClick={() => void openThread(th)}>
+              {th.title || t('Untitled')}<small>{th.scope_tag && /record|phi|personal|patient/i.test(th.scope_tag) ? t('Used your record') : t('General answer')}</small>
             </button>
           ))}
         </aside>
 
         <div className="convo">
           <div className="scroll"><div className="inner">
-            <button className="btn sec pastbtn" onClick={() => router.push('/history')}><Icon name="clock" /> Past questions</button>
+            <button className="btn sec pastbtn" onClick={() => router.push('/history')}><Icon name="clock" /> {t('Past questions')}</button>
 
             {msgs.length === 0 && !sos && (
               <>
                 <div className="pal-msg">
                   <div className="who2"><PalVoice size={30} /> PAL</div>
-                  <p className="ans">Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.</p>
+                  <p className="ans">{t('Ask me anything about your health — in your own language. I answer from peer-reviewed medical literature, and use your record to answer for you.')}</p>
                 </div>
                 <div className="suggest">
-                  <button onClick={() => void ask('What is tuberculosis?')}>What is tuberculosis?</button>
-                  <button onClick={() => void ask('Is my cholesterol okay?')}>Is my cholesterol okay?</button>
-                  <button onClick={() => void ask('What are the symptoms of type 2 diabetes?')}>Symptoms of type 2 diabetes?</button>
+                  <button onClick={() => void ask('What is tuberculosis?')}>{t('What is tuberculosis?')}</button>
+                  <button onClick={() => void ask('Is my cholesterol okay?')}>{t('Is my cholesterol okay?')}</button>
+                  <button onClick={() => void ask('What are the symptoms of type 2 diabetes?')}>{t('Symptoms of type 2 diabetes?')}</button>
                 </div>
               </>
             )}
@@ -207,14 +209,14 @@ function AskInner() {
               <div key={m.id} className="me">{m.text}</div>
             ) : (
               <div key={m.id} className="pal-msg">
-                <div className="who2"><PalVoice size={28} /> PAL{m.secondLook && <span className="tag info" style={{ marginLeft: 'auto' }}><Icon name="eye" /> Second look</span>}</div>
+                <div className="who2"><PalVoice size={28} /> PAL{m.secondLook && <span className="tag info" style={{ marginLeft: 'auto' }}><Icon name="eye" /> {t('Second look')}</span>}</div>
                 {m.thinking && !m.text
-                  ? <p className="ans muted">Thinking…</p>
+                  ? <p className="ans muted">{t('Thinking…')}</p>
                   : <div className="ans" style={{ whiteSpace: m.error ? 'pre-wrap' : undefined }}>{m.error ? m.text : <Markdown text={m.text} />}</div>}
                 {!m.thinking && !m.error && (
                   <div className="ansbar">
                     <CopyAnswerButton text={m.text} />
-                    <button className="btn ghost second" onClick={() => void run(lastUserText, true)}>Doesn&apos;t seem right? Get a second look</button>
+                    <button className="btn ghost second" onClick={() => void run(lastUserText, true)}>{t("Doesn't seem right? Get a second look")}</button>
                   </div>
                 )}
               </div>
@@ -222,12 +224,12 @@ function AskInner() {
 
             {sos && (
               <div className="sos" role="alert">
-                <div className="t"><Icon name="alert" /> This may be a medical emergency</div>
-                <p style={{ margin: '.5em 0 .9em' }}>Your message mentions something urgent. Please get help now — don&apos;t wait for an answer from PAL.</p>
+                <div className="t"><Icon name="alert" /> {t('This may be a medical emergency')}</div>
+                <p style={{ margin: '.5em 0 .9em' }}>{t("Your message mentions something urgent. Please get help now — don't wait for an answer from PAL.")}</p>
                 <div style={{ display: 'grid', gap: '.5em' }}>
-                  <a className="btn danger big2" href="tel:112"><Icon name="phone" /> Call 112 for emergency help</a>
-                  <a className="btn sec" href="tel:108"><Icon name="phone" /> Call 108 for an ambulance</a>
-                  <button className="btn ghost" onClick={() => setSos(null)}>I&apos;m safe, go back</button>
+                  <a className="btn danger big2" href="tel:112"><Icon name="phone" /> {t('Call 112 for emergency help')}</a>
+                  <a className="btn sec" href="tel:108"><Icon name="phone" /> {t('Call 108 for an ambulance')}</a>
+                  <button className="btn ghost" onClick={() => setSos(null)}>{t("I'm safe, go back")}</button>
                 </div>
               </div>
             )}
@@ -237,18 +239,18 @@ function AskInner() {
 
           <div className="composer">
             <div className="askbox" style={{ boxShadow: 'none' }}>
-              <button className="attach" aria-label="Add a report" onClick={() => router.push('/upload')} disabled={recording}><Icon name="cam" /></button>
-              <input aria-label="Ask a question" placeholder={recording ? 'Listening… tap the mic to stop' : 'Ask about your health, in any language'}
+              <button className="attach" aria-label={t('Add a report')} onClick={() => router.push('/upload')} disabled={recording}><Icon name="cam" /></button>
+              <input aria-label={t('Ask a question')} placeholder={recording ? t('Listening… tap the mic to stop') : t('Ask about your health, in any language')}
                 value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void ask(input) }} disabled={recording} />
-              <button className="attach" aria-label="Send" onClick={() => void ask(input)} disabled={busy || recording || !input.trim()}><Icon name="send" /></button>
-              <button className="mic" aria-label={recording ? 'Stop recording' : 'Ask by voice'} onClick={toggleRecord} disabled={busy && !recording}
+              <button className="attach" aria-label={t('Send')} onClick={() => void ask(input)} disabled={busy || recording || !input.trim()}><Icon name="send" /></button>
+              <button className="mic" aria-label={recording ? t('Stop recording') : t('Ask by voice')} onClick={toggleRecord} disabled={busy && !recording}
                 style={recording ? { background: 'var(--rose-deep)' } : undefined}>
                 <Icon name={recording ? 'x' : 'mic'} />
               </button>
             </div>
             <p className="fine">{recording
-              ? 'Listening… speak your question in any language, then tap the mic to stop.'
-              : <>PAL gives health information, not a diagnosis. <b>In an emergency call 112.</b></>}</p>
+              ? t('Listening… speak your question in any language, then tap the mic to stop.')
+              : <>{t('PAL gives health information, not a diagnosis.')} <b>{t('In an emergency call 112.')}</b></>}</p>
           </div>
         </div>
       </div>
