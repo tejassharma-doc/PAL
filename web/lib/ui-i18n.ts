@@ -43,6 +43,10 @@ const hi: Pack = {
   'Sign out of PAL?': 'PAL से साइन आउट करें?', 'You can sign back in any time with your mobile number.': 'आप कभी भी अपने मोबाइल नंबर से फिर से साइन इन कर सकते हैं।', 'Stay signed in': 'साइन इन रहें',
   'Delete your account?': 'अपना खाता हटाएँ?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'यह आपकी प्रोफ़ाइल, रिकॉर्ड, दवाइयाँ, विज़िट, बातचीत और आपके खाते की हर चीज़ को स्थायी रूप से हटा देता है।', 'This cannot be undone.': 'इसे वापस नहीं किया जा सकता।',
   'Delete my account': 'मेरा खाता हटाएँ', 'Deleting…': 'हटाया जा रहा है…', 'Keep my account': 'मेरा खाता रखें', 'Could not delete your account': 'आपका खाता हटाया नहीं जा सका',
+  // Records page — filters, headings, empty/loading/error states
+  'All': 'सभी', 'Lab reports': 'लैब रिपोर्ट', 'Prescriptions': 'प्रिस्क्रिप्शन', 'Visit notes': 'विज़िट नोट्स', 'Added by you': 'आपके द्वारा जोड़े गए',
+  'Reports, prescriptions and visit notes.': 'रिपोर्ट, प्रिस्क्रिप्शन और विज़िट नोट्स।', 'Loading…': 'लोड हो रहा है…', 'Check': 'जाँचें', "Couldn't load records": 'रिकॉर्ड लोड नहीं हो सके',
+  'No records in this view yet. Add a report to get started.': 'इस दृश्य में अभी कोई रिकॉर्ड नहीं है। शुरू करने के लिए एक रिपोर्ट जोड़ें।', 'No readings yet. They appear here as reports are added.': 'अभी कोई रीडिंग नहीं। रिपोर्ट जुड़ने पर वे यहाँ दिखेंगी।', 'Tap any report to see the full result.': 'पूरा परिणाम देखने के लिए किसी भी रिपोर्ट पर टैप करें।',
 }
 
 const mr: Pack = {
@@ -73,6 +77,10 @@ const mr: Pack = {
   'Sign out of PAL?': 'PAL मधून साइन आउट करायचे?', 'You can sign back in any time with your mobile number.': 'तुम्ही कधीही तुमच्या मोबाइल नंबरने पुन्हा साइन इन करू शकता.', 'Stay signed in': 'साइन इन राहा',
   'Delete your account?': 'तुमचे खाते हटवायचे?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'हे तुमची प्रोफाइल, नोंदी, औषधे, भेटी, संभाषणे आणि तुमच्या खात्यातील इतर सर्व काही कायमचे हटवते.', 'This cannot be undone.': 'हे पूर्ववत करता येणार नाही.',
   'Delete my account': 'माझे खाते हटवा', 'Deleting…': 'हटवत आहे…', 'Keep my account': 'माझे खाते ठेवा', 'Could not delete your account': 'तुमचे खाते हटवता आले नाही',
+  // Records page — filters, headings, empty/loading/error states
+  'All': 'सर्व', 'Lab reports': 'लॅब अहवाल', 'Prescriptions': 'प्रिस्क्रिप्शन', 'Visit notes': 'भेट नोंदी', 'Added by you': 'तुम्ही जोडलेले',
+  'Reports, prescriptions and visit notes.': 'अहवाल, प्रिस्क्रिप्शन आणि भेट नोंदी.', 'Loading…': 'लोड होत आहे…', 'Check': 'तपासा', "Couldn't load records": 'नोंदी लोड करता आल्या नाहीत',
+  'No records in this view yet. Add a report to get started.': 'या दृश्यात अजून कोणत्याही नोंदी नाहीत. सुरू करण्यासाठी अहवाल जोडा.', 'No readings yet. They appear here as reports are added.': 'अजून कोणतीही रीडिंग नाही. अहवाल जोडल्यावर ती येथे दिसतील.', 'Tap any report to see the full result.': 'संपूर्ण निकाल पाहण्यासाठी कोणत्याही अहवालावर टॅप करा.',
 }
 
 const gu: Pack = {
@@ -103,6 +111,10 @@ const gu: Pack = {
   'Sign out of PAL?': 'PAL માંથી સાઇન આઉટ કરવું?', 'You can sign back in any time with your mobile number.': 'તમે તમારા મોબાઇલ નંબરથી કોઈપણ સમયે ફરી સાઇન ઇન કરી શકો છો.', 'Stay signed in': 'સાઇન ઇન રહો',
   'Delete your account?': 'તમારું ખાતું કાઢી નાખવું?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'આ તમારી પ્રોફાઇલ, રેકોર્ડ્સ, દવાઓ, મુલાકાતો, વાતચીતો અને તમારા ખાતાની બીજી બધી વસ્તુઓ કાયમ માટે કાઢી નાખે છે.', 'This cannot be undone.': 'આ પાછું લઈ શકાતું નથી.',
   'Delete my account': 'મારું ખાતું કાઢી નાખો', 'Deleting…': 'કાઢી રહ્યું છે…', 'Keep my account': 'મારું ખાતું રાખો', 'Could not delete your account': 'તમારું ખાતું કાઢી શકાયું નથી',
+  // Records page — filters, headings, empty/loading/error states
+  'All': 'બધા', 'Lab reports': 'લૅબ રિપોર્ટ', 'Prescriptions': 'પ્રિસ્ક્રિપ્શન', 'Visit notes': 'મુલાકાત નોંધ', 'Added by you': 'તમે ઉમેરેલ',
+  'Reports, prescriptions and visit notes.': 'રિપોર્ટ, પ્રિસ્ક્રિપ્શન અને મુલાકાત નોંધ.', 'Loading…': 'લોડ થઈ રહ્યું છે…', 'Check': 'તપાસો', "Couldn't load records": 'રેકોર્ડ લોડ થઈ શક્યા નથી',
+  'No records in this view yet. Add a report to get started.': 'આ દૃશ્યમાં હજી કોઈ રેકોર્ડ નથી. શરૂ કરવા માટે રિપોર્ટ ઉમેરો.', 'No readings yet. They appear here as reports are added.': 'હજી કોઈ રીડિંગ નથી. રિપોર્ટ ઉમેરાતાં તે અહીં દેખાશે.', 'Tap any report to see the full result.': 'સંપૂર્ણ પરિણામ જોવા કોઈપણ રિપોર્ટ પર ટૅપ કરો.',
 }
 
 const ta: Pack = {
@@ -133,6 +145,10 @@ const ta: Pack = {
   'Sign out of PAL?': 'PAL-இலிருந்து வெளியேறவா?', 'You can sign back in any time with your mobile number.': 'உங்கள் மொபைல் எண்ணுடன் எப்போது வேண்டுமானாலும் மீண்டும் உள்நுழையலாம்.', 'Stay signed in': 'உள்நுழைந்தே இரு',
   'Delete your account?': 'உங்கள் கணக்கை நீக்கவா?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'இது உங்கள் சுயவிவரம், பதிவுகள், மருந்துகள், வருகைகள், உரையாடல்கள் மற்றும் உங்கள் கணக்கில் உள்ள அனைத்தையும் நிரந்தரமாக நீக்குகிறது.', 'This cannot be undone.': 'இதை மாற்ற முடியாது.',
   'Delete my account': 'என் கணக்கை நீக்கு', 'Deleting…': 'நீக்குகிறது…', 'Keep my account': 'என் கணக்கை வைத்திரு', 'Could not delete your account': 'உங்கள் கணக்கை நீக்க முடியவில்லை',
+  // Records page — filters, headings, empty/loading/error states
+  'All': 'அனைத்தும்', 'Lab reports': 'ஆய்வக அறிக்கைகள்', 'Prescriptions': 'மருந்துச்சீட்டுகள்', 'Visit notes': 'வருகைக் குறிப்புகள்', 'Added by you': 'நீங்கள் சேர்த்தவை',
+  'Reports, prescriptions and visit notes.': 'அறிக்கைகள், மருந்துச்சீட்டுகள் மற்றும் வருகைக் குறிப்புகள்.', 'Loading…': 'ஏற்றுகிறது…', 'Check': 'சரிபார்', "Couldn't load records": 'பதிவுகளை ஏற்ற முடியவில்லை',
+  'No records in this view yet. Add a report to get started.': 'இந்தக் காட்சியில் இன்னும் பதிவுகள் இல்லை. தொடங்க ஒரு அறிக்கையைச் சேர்க்கவும்.', 'No readings yet. They appear here as reports are added.': 'இன்னும் அளவீடுகள் இல்லை. அறிக்கைகள் சேர்க்கப்படும்போது அவை இங்கே தோன்றும்.', 'Tap any report to see the full result.': 'முழு முடிவைக் காண ஏதேனும் அறிக்கையைத் தட்டவும்.',
 }
 
 const te: Pack = {
@@ -163,6 +179,10 @@ const te: Pack = {
   'Sign out of PAL?': 'PAL నుండి సైన్ అవుట్ చేయాలా?', 'You can sign back in any time with your mobile number.': 'మీరు మీ మొబైల్ నంబర్‌తో ఎప్పుడైనా తిరిగి సైన్ ఇన్ చేయవచ్చు.', 'Stay signed in': 'సైన్ ఇన్‌లో ఉండండి',
   'Delete your account?': 'మీ ఖాతాను తొలగించాలా?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'ఇది మీ ప్రొఫైల్, రికార్డులు, మందులు, సందర్శనలు, సంభాషణలు మరియు మీ ఖాతాలోని మిగతా అన్నింటినీ శాశ్వతంగా తొలగిస్తుంది.', 'This cannot be undone.': 'దీన్ని రద్దు చేయలేరు.',
   'Delete my account': 'నా ఖాతాను తొలగించండి', 'Deleting…': 'తొలగిస్తోంది…', 'Keep my account': 'నా ఖాతాను ఉంచండి', 'Could not delete your account': 'మీ ఖాతాను తొలగించలేకపోయాం',
+  // Records page — filters, headings, empty/loading/error states
+  'All': 'అన్నీ', 'Lab reports': 'ల్యాబ్ నివేదికలు', 'Prescriptions': 'ప్రిస్క్రిప్షన్లు', 'Visit notes': 'సందర్శన గమనికలు', 'Added by you': 'మీరు జోడించినవి',
+  'Reports, prescriptions and visit notes.': 'నివేదికలు, ప్రిస్క్రిప్షన్లు మరియు సందర్శన గమనికలు.', 'Loading…': 'లోడ్ అవుతోంది…', 'Check': 'తనిఖీ చేయండి', "Couldn't load records": 'రికార్డులను లోడ్ చేయలేకపోయాం',
+  'No records in this view yet. Add a report to get started.': 'ఈ వీక్షణలో ఇంకా రికార్డులు లేవు. ప్రారంభించడానికి ఒక నివేదికను జోడించండి.', 'No readings yet. They appear here as reports are added.': 'ఇంకా రీడింగ్‌లు లేవు. నివేదికలు జోడించినప్పుడు అవి ఇక్కడ కనిపిస్తాయి.', 'Tap any report to see the full result.': 'పూర్తి ఫలితాన్ని చూడటానికి ఏదైనా నివేదికపై నొక్కండి.',
 }
 
 const bn: Pack = {
@@ -193,6 +213,10 @@ const bn: Pack = {
   'Sign out of PAL?': 'PAL থেকে সাইন আউট করবেন?', 'You can sign back in any time with your mobile number.': 'আপনি যেকোনো সময় আপনার মোবাইল নম্বর দিয়ে আবার সাইন ইন করতে পারেন।', 'Stay signed in': 'সাইন ইন থাকুন',
   'Delete your account?': 'আপনার অ্যাকাউন্ট মুছবেন?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'এটি আপনার প্রোফাইল, রেকর্ড, ওষুধ, ভিজিট, কথোপকথন এবং আপনার অ্যাকাউন্টের অন্য সবকিছু স্থায়ীভাবে মুছে ফেলে।', 'This cannot be undone.': 'এটি আর ফেরানো যাবে না।',
   'Delete my account': 'আমার অ্যাকাউন্ট মুছুন', 'Deleting…': 'মুছে ফেলা হচ্ছে…', 'Keep my account': 'আমার অ্যাকাউন্ট রাখুন', 'Could not delete your account': 'আপনার অ্যাকাউন্ট মোছা যায়নি',
+  // Records page — filters, headings, empty/loading/error states
+  'All': 'সব', 'Lab reports': 'ল্যাব রিপোর্ট', 'Prescriptions': 'প্রেসক্রিপশন', 'Visit notes': 'ভিজিট নোট', 'Added by you': 'আপনার যোগ করা',
+  'Reports, prescriptions and visit notes.': 'রিপোর্ট, প্রেসক্রিপশন ও ভিজিট নোট।', 'Loading…': 'লোড হচ্ছে…', 'Check': 'যাচাই করুন', "Couldn't load records": 'রেকর্ড লোড করা যায়নি',
+  'No records in this view yet. Add a report to get started.': 'এই ভিউতে এখনও কোনো রেকর্ড নেই। শুরু করতে একটি রিপোর্ট যোগ করুন।', 'No readings yet. They appear here as reports are added.': 'এখনও কোনো রিডিং নেই। রিপোর্ট যোগ হলে সেগুলো এখানে দেখা যাবে।', 'Tap any report to see the full result.': 'সম্পূর্ণ ফলাফল দেখতে যেকোনো রিপোর্টে ট্যাপ করুন।',
 }
 
 const kn: Pack = {
@@ -223,6 +247,10 @@ const kn: Pack = {
   'Sign out of PAL?': 'PAL ನಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡುವುದೇ?', 'You can sign back in any time with your mobile number.': 'ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಬಹುದು.', 'Stay signed in': 'ಸೈನ್ ಇನ್ ಆಗಿರಿ',
   'Delete your account?': 'ನಿಮ್ಮ ಖಾತೆ ಅಳಿಸುವುದೇ?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'ಇದು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ದಾಖಲೆಗಳು, ಔಷಧಿಗಳು, ಭೇಟಿಗಳು, ಸಂಭಾಷಣೆಗಳು ಮತ್ತು ನಿಮ್ಮ ಖಾತೆಯ ಉಳಿದ ಎಲ್ಲವನ್ನೂ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ.', 'This cannot be undone.': 'ಇದನ್ನು ಹಿಂಪಡೆಯಲಾಗುವುದಿಲ್ಲ.',
   'Delete my account': 'ನನ್ನ ಖಾತೆ ಅಳಿಸಿ', 'Deleting…': 'ಅಳಿಸಲಾಗುತ್ತಿದೆ…', 'Keep my account': 'ನನ್ನ ಖಾತೆ ಇರಿಸಿ', 'Could not delete your account': 'ನಿಮ್ಮ ಖಾತೆ ಅಳಿಸಲಾಗಲಿಲ್ಲ',
+  // Records page — filters, headings, empty/loading/error states
+  'All': 'ಎಲ್ಲಾ', 'Lab reports': 'ಲ್ಯಾಬ್ ವರದಿಗಳು', 'Prescriptions': 'ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್‌ಗಳು', 'Visit notes': 'ಭೇಟಿ ಟಿಪ್ಪಣಿಗಳು', 'Added by you': 'ನೀವು ಸೇರಿಸಿದವು',
+  'Reports, prescriptions and visit notes.': 'ವರದಿಗಳು, ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್‌ಗಳು ಮತ್ತು ಭೇಟಿ ಟಿಪ್ಪಣಿಗಳು.', 'Loading…': 'ಲೋಡ್ ಆಗುತ್ತಿದೆ…', 'Check': 'ಪರಿಶೀಲಿಸಿ', "Couldn't load records": 'ದಾಖಲೆಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ',
+  'No records in this view yet. Add a report to get started.': 'ಈ ವೀಕ್ಷಣೆಯಲ್ಲಿ ಇನ್ನೂ ಯಾವುದೇ ದಾಖಲೆಗಳಿಲ್ಲ. ಪ್ರಾರಂಭಿಸಲು ವರದಿ ಸೇರಿಸಿ.', 'No readings yet. They appear here as reports are added.': 'ಇನ್ನೂ ಯಾವುದೇ ರೀಡಿಂಗ್‌ಗಳಿಲ್ಲ. ವರದಿಗಳು ಸೇರಿಸಿದಾಗ ಅವು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.', 'Tap any report to see the full result.': 'ಪೂರ್ಣ ಫಲಿತಾಂಶ ನೋಡಲು ಯಾವುದೇ ವರದಿಯ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ.',
 }
 
 const PACKS: Record<string, Pack> = { hi, mr, gu, ta, te, bn, kn }
