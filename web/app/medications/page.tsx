@@ -146,10 +146,10 @@ export default function MedicationsPage() {
   const remove = async (s: MedicationSchedule) => { await deleteMedicationSchedule(s.id); await load() }
 
   function scheduleSummary(s: MedicationSchedule): string {
-    const t = (s.times || []).map(fmtTime).join(', ') || '—'
+    const timeStr = (s.times || []).map(fmtTime).join(', ') || '—'
     const dows = s.days_of_week?.length ? s.days_of_week : [0, 1, 2, 3, 4, 5, 6]
     const d = dows.length === 7 ? t('every day') : dows.map(x => t(DAYS[x])).join(', ')
-    return `${t} · ${d}`
+    return `${timeStr} · ${d}`
   }
 
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
