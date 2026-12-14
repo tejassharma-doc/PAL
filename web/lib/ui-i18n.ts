@@ -55,7 +55,7 @@ const hi: Pack = {
   'New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.': 'आपके डॉक्टर के नए प्रिस्क्रिप्शन यहाँ अपने आप जुड़ जाते हैं। रिमाइंडर हर समय पर सूचना के रूप में आते हैं।',
   // Visits page
   'Your visits': 'आपकी विज़िट', 'Appointments, care plans and prescriptions from your doctors.': 'आपके डॉक्टरों की अपॉइंटमेंट, देखभाल योजनाएँ और प्रिस्क्रिप्शन।', "Couldn't load visits": 'विज़िट लोड नहीं हो सकीं', 'Next appointment': 'अगली अपॉइंटमेंट', 'Appointment': 'अपॉइंटमेंट', 'Time to be confirmed': 'समय की पुष्टि होनी है',
-  'Call to book, change or cancel': 'बुक करने, बदलने या रद्द करने के लिए कॉल करें', 'No upcoming visits.': 'कोई आगामी विज़िट नहीं।', 'Call to book an appointment': 'अपॉइंटमेंट बुक करने के लिए कॉल करें', 'No past visits yet.': 'अभी कोई पिछली विज़िट नहीं।', 'Visit': 'विज़िट',
+  'Call to book, change or cancel': 'बुक करने, बदलने या रद्द करने के लिए कॉल करें', 'Call to book an appointment': 'अपॉइंटमेंट बुक करने के लिए कॉल करें', 'No past visits yet.': 'अभी कोई पिछली विज़िट नहीं।', 'Visit': 'विज़िट',
   "These are your care team's own words. PAL never changes them.": 'ये आपकी देखभाल टीम के अपने शब्द हैं। PAL इन्हें कभी नहीं बदलता।', 'Tests ordered': 'आदेशित जाँचें', 'Ask about this visit': 'इस विज़िट के बारे में पूछें',
   // Nutrition page (+ nav label, meal slots)
   'Nutrition': 'पोषण', 'Loading your plan…': 'आपकी योजना लोड हो रही है…', "Couldn't load your plan": 'आपकी योजना लोड नहीं हो सकी', 'Please try again in a moment.': 'कृपया थोड़ी देर में फिर से प्रयास करें।',
@@ -111,7 +111,7 @@ const mr: Pack = {
   'New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.': 'तुमच्या डॉक्टरांचे नवीन प्रिस्क्रिप्शन येथे आपोआप जोडले जातात. स्मरणपत्रे प्रत्येक वेळी सूचना म्हणून येतात.',
   // Visits page
   'Your visits': 'तुमच्या भेटी', 'Appointments, care plans and prescriptions from your doctors.': 'तुमच्या डॉक्टरांच्या अपॉइंटमेंट, काळजी योजना आणि प्रिस्क्रिप्शन.', "Couldn't load visits": 'भेटी लोड करता आल्या नाहीत', 'Next appointment': 'पुढील अपॉइंटमेंट', 'Appointment': 'अपॉइंटमेंट', 'Time to be confirmed': 'वेळ निश्चित करायची आहे',
-  'Call to book, change or cancel': 'बुक, बदल किंवा रद्द करण्यासाठी कॉल करा', 'No upcoming visits.': 'कोणत्याही आगामी भेटी नाहीत.', 'Call to book an appointment': 'अपॉइंटमेंट बुक करण्यासाठी कॉल करा', 'No past visits yet.': 'अजून कोणत्याही मागील भेटी नाहीत.', 'Visit': 'भेट',
+  'Call to book, change or cancel': 'बुक, बदल किंवा रद्द करण्यासाठी कॉल करा', 'Call to book an appointment': 'अपॉइंटमेंट बुक करण्यासाठी कॉल करा', 'No past visits yet.': 'अजून कोणत्याही मागील भेटी नाहीत.', 'Visit': 'भेट',
   "These are your care team's own words. PAL never changes them.": 'हे तुमच्या काळजी टीमचे स्वतःचे शब्द आहेत. PAL ते कधीही बदलत नाही.', 'Tests ordered': 'सुचवलेल्या चाचण्या', 'Ask about this visit': 'या भेटीबद्दल विचारा',
   // Nutrition page (+ nav label, meal slots)
   'Nutrition': 'पोषण', 'Loading your plan…': 'तुमची योजना लोड होत आहे…', "Couldn't load your plan": 'तुमची योजना लोड करता आली नाही', 'Please try again in a moment.': 'कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
@@ -167,7 +167,7 @@ const gu: Pack = {
   'New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.': 'તમારા ડૉક્ટરના નવા પ્રિસ્ક્રિપ્શન અહીં આપમેળે ઉમેરાય છે. રિમાઇન્ડર દરેક સમયે સૂચના તરીકે આવે છે.',
   // Visits page
   'Your visits': 'તમારી મુલાકાતો', 'Appointments, care plans and prescriptions from your doctors.': 'તમારા ડૉક્ટરોની એપોઇન્ટમેન્ટ, સંભાળ યોજનાઓ અને પ્રિસ્ક્રિપ્શન.', "Couldn't load visits": 'મુલાકાતો લોડ થઈ શકી નથી', 'Next appointment': 'આગલી એપોઇન્ટમેન્ટ', 'Appointment': 'એપોઇન્ટમેન્ટ', 'Time to be confirmed': 'સમય નિશ્ચિત કરવાનો છે',
-  'Call to book, change or cancel': 'બુક, બદલવા કે રદ કરવા કૉલ કરો', 'No upcoming visits.': 'કોઈ આગામી મુલાકાત નથી.', 'Call to book an appointment': 'એપોઇન્ટમેન્ટ બુક કરવા કૉલ કરો', 'No past visits yet.': 'હજી કોઈ ભૂતકાળની મુલાકાત નથી.', 'Visit': 'મુલાકાત',
+  'Call to book, change or cancel': 'બુક, બદલવા કે રદ કરવા કૉલ કરો', 'Call to book an appointment': 'એપોઇન્ટમેન્ટ બુક કરવા કૉલ કરો', 'No past visits yet.': 'હજી કોઈ ભૂતકાળની મુલાકાત નથી.', 'Visit': 'મુલાકાત',
   "These are your care team's own words. PAL never changes them.": 'આ તમારી સંભાળ ટીમના પોતાના શબ્દો છે. PAL તેમને ક્યારેય બદલતું નથી.', 'Tests ordered': 'સૂચવેલ પરીક્ષણો', 'Ask about this visit': 'આ મુલાકાત વિશે પૂછો',
   // Nutrition page (+ nav label, meal slots)
   'Nutrition': 'પોષણ', 'Loading your plan…': 'તમારી યોજના લોડ થઈ રહી છે…', "Couldn't load your plan": 'તમારી યોજના લોડ થઈ શકી નથી', 'Please try again in a moment.': 'કૃપા કરીને થોડીવારમાં ફરી પ્રયાસ કરો.',
@@ -223,7 +223,7 @@ const ta: Pack = {
   'New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.': 'உங்கள் மருத்துவரின் புதிய மருந்துச்சீட்டுகள் இங்கே தானாகச் சேர்க்கப்படும். நினைவூட்டல்கள் ஒவ்வொரு நேரத்திலும் அறிவிப்பாக வரும்.',
   // Visits page
   'Your visits': 'உங்கள் வருகைகள்', 'Appointments, care plans and prescriptions from your doctors.': 'உங்கள் மருத்துவர்களின் சந்திப்புகள், பராமரிப்பு திட்டங்கள் மற்றும் மருந்துச்சீட்டுகள்.', "Couldn't load visits": 'வருகைகளை ஏற்ற முடியவில்லை', 'Next appointment': 'அடுத்த சந்திப்பு', 'Appointment': 'சந்திப்பு', 'Time to be confirmed': 'நேரம் உறுதி செய்யப்பட வேண்டும்',
-  'Call to book, change or cancel': 'பதிவு, மாற்ற அல்லது ரத்து செய்ய அழைக்கவும்', 'No upcoming visits.': 'வரவிருக்கும் வருகைகள் இல்லை.', 'Call to book an appointment': 'சந்திப்பைப் பதிவு செய்ய அழைக்கவும்', 'No past visits yet.': 'இன்னும் கடந்த வருகைகள் இல்லை.', 'Visit': 'வருகை',
+  'Call to book, change or cancel': 'பதிவு, மாற்ற அல்லது ரத்து செய்ய அழைக்கவும்', 'Call to book an appointment': 'சந்திப்பைப் பதிவு செய்ய அழைக்கவும்', 'No past visits yet.': 'இன்னும் கடந்த வருகைகள் இல்லை.', 'Visit': 'வருகை',
   "These are your care team's own words. PAL never changes them.": 'இவை உங்கள் பராமரிப்புக் குழுவின் சொந்த வார்த்தைகள். PAL அவற்றை ஒருபோதும் மாற்றாது.', 'Tests ordered': 'பரிந்துரைக்கப்பட்ட பரிசோதனைகள்', 'Ask about this visit': 'இந்த வருகை பற்றி கேளுங்கள்',
   // Nutrition page (+ nav label, meal slots)
   'Nutrition': 'ஊட்டச்சத்து', 'Loading your plan…': 'உங்கள் திட்டம் ஏற்றப்படுகிறது…', "Couldn't load your plan": 'உங்கள் திட்டத்தை ஏற்ற முடியவில்லை', 'Please try again in a moment.': 'சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.',
@@ -279,7 +279,7 @@ const te: Pack = {
   'New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.': 'మీ డాక్టర్ నుండి కొత్త ప్రిస్క్రిప్షన్లు ఇక్కడ స్వయంచాలకంగా జోడించబడతాయి. రిమైండర్లు ప్రతి సమయంలో నోటిఫికేషన్‌గా వస్తాయి.',
   // Visits page
   'Your visits': 'మీ సందర్శనలు', 'Appointments, care plans and prescriptions from your doctors.': 'మీ డాక్టర్ల అపాయింట్‌మెంట్లు, సంరక్షణ ప్రణాళికలు మరియు ప్రిస్క్రిప్షన్లు.', "Couldn't load visits": 'సందర్శనలను లోడ్ చేయలేకపోయాం', 'Next appointment': 'తదుపరి అపాయింట్‌మెంట్', 'Appointment': 'అపాయింట్‌మెంట్', 'Time to be confirmed': 'సమయం నిర్ధారించాల్సి ఉంది',
-  'Call to book, change or cancel': 'బుక్ చేయడానికి, మార్చడానికి లేదా రద్దు చేయడానికి కాల్ చేయండి', 'No upcoming visits.': 'రాబోయే సందర్శనలు లేవు.', 'Call to book an appointment': 'అపాయింట్‌మెంట్ బుక్ చేయడానికి కాల్ చేయండి', 'No past visits yet.': 'ఇంకా గత సందర్శనలు లేవు.', 'Visit': 'సందర్శన',
+  'Call to book, change or cancel': 'బుక్ చేయడానికి, మార్చడానికి లేదా రద్దు చేయడానికి కాల్ చేయండి', 'Call to book an appointment': 'అపాయింట్‌మెంట్ బుక్ చేయడానికి కాల్ చేయండి', 'No past visits yet.': 'ఇంకా గత సందర్శనలు లేవు.', 'Visit': 'సందర్శన',
   "These are your care team's own words. PAL never changes them.": 'ఇవి మీ సంరక్షణ బృందం స్వంత మాటలు. PAL వాటిని ఎప్పుడూ మార్చదు.', 'Tests ordered': 'సూచించిన పరీక్షలు', 'Ask about this visit': 'ఈ సందర్శన గురించి అడగండి',
   // Nutrition page (+ nav label, meal slots)
   'Nutrition': 'పోషణ', 'Loading your plan…': 'మీ ప్రణాళిక లోడ్ అవుతోంది…', "Couldn't load your plan": 'మీ ప్రణాళికను లోడ్ చేయలేకపోయాం', 'Please try again in a moment.': 'దయచేసి కొద్దిసేపట్లో మళ్లీ ప్రయత్నించండి.',
@@ -335,7 +335,7 @@ const bn: Pack = {
   'New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.': 'আপনার ডাক্তারের নতুন প্রেসক্রিপশন এখানে স্বয়ংক্রিয়ভাবে যোগ হয়। অনুস্মারক প্রতিটি সময়ে বিজ্ঞপ্তি হিসেবে আসে।',
   // Visits page
   'Your visits': 'আপনার ভিজিট', 'Appointments, care plans and prescriptions from your doctors.': 'আপনার ডাক্তারদের অ্যাপয়েন্টমেন্ট, যত্ন পরিকল্পনা ও প্রেসক্রিপশন।', "Couldn't load visits": 'ভিজিট লোড করা যায়নি', 'Next appointment': 'পরবর্তী অ্যাপয়েন্টমেন্ট', 'Appointment': 'অ্যাপয়েন্টমেন্ট', 'Time to be confirmed': 'সময় নিশ্চিত করতে হবে',
-  'Call to book, change or cancel': 'বুক, পরিবর্তন বা বাতিল করতে কল করুন', 'No upcoming visits.': 'কোনো আসন্ন ভিজিট নেই।', 'Call to book an appointment': 'অ্যাপয়েন্টমেন্ট বুক করতে কল করুন', 'No past visits yet.': 'এখনও কোনো অতীত ভিজিট নেই।', 'Visit': 'ভিজিট',
+  'Call to book, change or cancel': 'বুক, পরিবর্তন বা বাতিল করতে কল করুন', 'Call to book an appointment': 'অ্যাপয়েন্টমেন্ট বুক করতে কল করুন', 'No past visits yet.': 'এখনও কোনো অতীত ভিজিট নেই।', 'Visit': 'ভিজিট',
   "These are your care team's own words. PAL never changes them.": 'এগুলো আপনার যত্ন টিমের নিজের কথা। PAL কখনও এগুলো পরিবর্তন করে না।', 'Tests ordered': 'নির্দেশিত পরীক্ষা', 'Ask about this visit': 'এই ভিজিট সম্পর্কে জিজ্ঞাসা করুন',
   // Nutrition page (+ nav label, meal slots)
   'Nutrition': 'পুষ্টি', 'Loading your plan…': 'আপনার পরিকল্পনা লোড হচ্ছে…', "Couldn't load your plan": 'আপনার পরিকল্পনা লোড করা যায়নি', 'Please try again in a moment.': 'অনুগ্রহ করে একটু পরে আবার চেষ্টা করুন।',
@@ -391,7 +391,7 @@ const kn: Pack = {
   'New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.': 'ನಿಮ್ಮ ವೈದ್ಯರ ಹೊಸ ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್‌ಗಳು ಇಲ್ಲಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸೇರಿಸಲ್ಪಡುತ್ತವೆ. ಜ್ಞಾಪನೆಗಳು ಪ್ರತಿ ಸಮಯದಲ್ಲೂ ಅಧಿಸೂಚನೆಯಾಗಿ ಬರುತ್ತವೆ.',
   // Visits page
   'Your visits': 'ನಿಮ್ಮ ಭೇಟಿಗಳು', 'Appointments, care plans and prescriptions from your doctors.': 'ನಿಮ್ಮ ವೈದ್ಯರ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು, ಆರೈಕೆ ಯೋಜನೆಗಳು ಮತ್ತು ಪ್ರಿಸ್ಕ್ರಿಪ್ಷನ್‌ಗಳು.', "Couldn't load visits": 'ಭೇಟಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ', 'Next appointment': 'ಮುಂದಿನ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್', 'Appointment': 'ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್', 'Time to be confirmed': 'ಸಮಯವನ್ನು ದೃಢೀಕರಿಸಬೇಕಿದೆ',
-  'Call to book, change or cancel': 'ಬುಕ್ ಮಾಡಲು, ಬದಲಾಯಿಸಲು ಅಥವಾ ರದ್ದುಮಾಡಲು ಕರೆ ಮಾಡಿ', 'No upcoming visits.': 'ಮುಂಬರುವ ಭೇಟಿಗಳಿಲ್ಲ.', 'Call to book an appointment': 'ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಲು ಕರೆ ಮಾಡಿ', 'No past visits yet.': 'ಇನ್ನೂ ಯಾವುದೇ ಹಿಂದಿನ ಭೇಟಿಗಳಿಲ್ಲ.', 'Visit': 'ಭೇಟಿ',
+  'Call to book, change or cancel': 'ಬುಕ್ ಮಾಡಲು, ಬದಲಾಯಿಸಲು ಅಥವಾ ರದ್ದುಮಾಡಲು ಕರೆ ಮಾಡಿ', 'Call to book an appointment': 'ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ಬುಕ್ ಮಾಡಲು ಕರೆ ಮಾಡಿ', 'No past visits yet.': 'ಇನ್ನೂ ಯಾವುದೇ ಹಿಂದಿನ ಭೇಟಿಗಳಿಲ್ಲ.', 'Visit': 'ಭೇಟಿ',
   "These are your care team's own words. PAL never changes them.": 'ಇವು ನಿಮ್ಮ ಆರೈಕೆ ತಂಡದ ಸ್ವಂತ ಮಾತುಗಳು. PAL ಅವುಗಳನ್ನು ಎಂದಿಗೂ ಬದಲಾಯಿಸುವುದಿಲ್ಲ.', 'Tests ordered': 'ಸೂಚಿಸಲಾದ ಪರೀಕ್ಷೆಗಳು', 'Ask about this visit': 'ಈ ಭೇಟಿಯ ಬಗ್ಗೆ ಕೇಳಿ',
   // Nutrition page (+ nav label, meal slots)
   'Nutrition': 'ಪೋಷಣೆ', 'Loading your plan…': 'ನಿಮ್ಮ ಯೋಜನೆ ಲೋಡ್ ಆಗುತ್ತಿದೆ…', "Couldn't load your plan": 'ನಿಮ್ಮ ಯೋಜನೆಯನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ', 'Please try again in a moment.': 'ದಯವಿಟ್ಟು ಕ್ಷಣದಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
