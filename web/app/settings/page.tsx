@@ -73,7 +73,7 @@ export default function SettingsPage() {
       markSignedOut()
       window.location.replace('/')
     } catch (e) {
-      setDelError(e instanceof Error ? e.message : 'Could not delete your account')
+      setDelError(e instanceof Error ? e.message : t('Could not delete your account'))
       setDeleting(false)
     }
   }
@@ -92,26 +92,26 @@ export default function SettingsPage() {
         <div className="card hl subcard">
           {subState === 'none' ? (
             <>
-              <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: '1.1em' }}>No active plan</b></div>
-              <div className="muted">Choose a plan to unlock PAL for you or your family.</div>
-              <div className="row" style={{ marginTop: '.6em' }}><button className="btn pri" onClick={() => router.push('/pricing')}>Choose a plan</button></div>
+              <div className="row" style={{ justifyContent: 'space-between' }}><b style={{ fontSize: '1.1em' }}>{t('No active plan')}</b></div>
+              <div className="muted">{t('Choose a plan to unlock PAL for you or your family.')}</div>
+              <div className="row" style={{ marginTop: '.6em' }}><button className="btn pri" onClick={() => router.push('/pricing')}>{t('Choose a plan')}</button></div>
             </>
           ) : (
             <>
               <div className="row" style={{ justifyContent: 'space-between' }}>
-                <b style={{ fontSize: '1.1em' }}>{sub?.plan === 'family' ? 'Family plan' : sub?.plan === 'individual' ? 'Individual plan' : 'PAL membership'}</b>
-                {subState === 'active' && <span className="tag ok"><Icon name="check" /> Active</span>}
-                {subState === 'paused' && <span className="tag warn">Paused</span>}
-                {subState === 'cancelled' && <span className="tag bad">Cancelled</span>}
+                <b style={{ fontSize: '1.1em' }}>{sub?.plan === 'family' ? t('Family plan') : sub?.plan === 'individual' ? t('Individual plan') : t('PAL membership')}</b>
+                {subState === 'active' && <span className="tag ok"><Icon name="check" /> {t('Active')}</span>}
+                {subState === 'paused' && <span className="tag warn">{t('Paused')}</span>}
+                {subState === 'cancelled' && <span className="tag bad">{t('Cancelled')}</span>}
               </div>
-              {sub?.amount_display && <div className="muted">{sub.amount_display}{sub.renews_at ? `. Renews on ${new Date(sub.renews_at).toLocaleDateString()}` : ''}</div>}
+              {sub?.amount_display && <div className="muted">{sub.amount_display}{sub.renews_at ? `. ${t('Renews on')} ${new Date(sub.renews_at).toLocaleDateString()}` : ''}</div>}
               <div className="row" style={{ marginTop: '.6em' }}>
                 {subState === 'active' && <>
-                  <button className="btn sec" disabled={subBusy} onClick={() => void act('pause')}><Icon name="pause" /> Pause membership</button>
-                  <button className="btn ghost" style={{ color: 'var(--rose-deep)' }} disabled={subBusy} onClick={() => void act('cancel')}>Cancel membership</button>
+                  <button className="btn sec" disabled={subBusy} onClick={() => void act('pause')}><Icon name="pause" /> {t('Pause membership')}</button>
+                  <button className="btn ghost" style={{ color: 'var(--rose-deep)' }} disabled={subBusy} onClick={() => void act('cancel')}>{t('Cancel membership')}</button>
                 </>}
-                {subState === 'paused' && <button className="btn pri" disabled={subBusy} onClick={() => void act('resume')}>Resume membership</button>}
-                {subState === 'cancelled' && <button className="btn pri" onClick={() => router.push('/pricing')}>Renew membership</button>}
+                {subState === 'paused' && <button className="btn pri" disabled={subBusy} onClick={() => void act('resume')}>{t('Resume membership')}</button>}
+                {subState === 'cancelled' && <button className="btn pri" onClick={() => router.push('/pricing')}>{t('Renew membership')}</button>}
               </div>
             </>
           )}
@@ -120,7 +120,7 @@ export default function SettingsPage() {
         <h2 className="s">{t('Reading')}</h2>
         <div className="set">
           <div className="it" style={{ display: 'block' }}>
-            <div className="tx"><b>{t('Text size')}</b><span>Makes every screen larger or smaller</span></div>
+            <div className="tx"><b>{t('Text size')}</b><span>{t('Makes every screen larger or smaller')}</span></div>
             <div className="sizes" role="group" aria-label="Text size">
               {TEXT_SCALES.map((s, i) => (
                 <button key={s} aria-pressed={Math.abs(scale - s) < 0.001} onClick={() => setScale(s)}>
@@ -129,9 +129,9 @@ export default function SettingsPage() {
               ))}
             </div>
           </div>
-          <div className="it"><div className="tx"><b>{t('High contrast')}</b><span>Stronger colours and borders</span></div>
+          <div className="it"><div className="tx"><b>{t('High contrast')}</b><span>{t('Stronger colours and borders')}</span></div>
             <button className="sw2" role="switch" aria-checked={hc} aria-label="High contrast" onClick={() => setHc(!hc)} /></div>
-          <div className="it"><div className="tx"><b>{t('Read answers aloud')}</b><span>PAL speaks each answer automatically</span></div>
+          <div className="it"><div className="tx"><b>{t('Read answers aloud')}</b><span>{t('PAL speaks each answer automatically')}</span></div>
             <button className="sw2" role="switch" aria-checked={readAloud} aria-label="Read answers aloud" onClick={() => setReadAloud(!readAloud)} /></div>
         </div>
 
@@ -143,27 +143,27 @@ export default function SettingsPage() {
             </button>
           ))}
         </div>
-        {!showAllLangs && <button className="btn ghost" style={{ padding: 0 }} onClick={() => setShowAllLangs(true)}>Show all {SUPPORTED_LANGUAGES.length} languages</button>}
+        {!showAllLangs && <button className="btn ghost" style={{ padding: 0 }} onClick={() => setShowAllLangs(true)}>{t('Show all {n} languages').replace('{n}', String(SUPPORTED_LANGUAGES.length))}</button>}
 
         <h2 className="s">{t('Privacy')}</h2>
         <div className="set">
-          <div className="it"><div className="tx"><b>{t('Use my record without asking')}</b><span>Skip the permission question in Ask</span></div>
+          <div className="it"><div className="tx"><b>{t('Use my record without asking')}</b><span>{t('Skip the permission question in Ask')}</span></div>
             <button className="sw2" role="switch" aria-checked={consentAlways} aria-label="Use my record without asking" onClick={() => togglePref('pal_consent_always', consentAlways, setConsentAlways)} /></div>
-          <div className="it"><div className="tx"><b>{t('Who can see my record')}</b><span>Manage family access and consents</span></div>
+          <div className="it"><div className="tx"><b>{t('Who can see my record')}</b><span>{t('Manage family access and consents')}</span></div>
             <button className="iconbtn" aria-label="Manage access" onClick={() => router.push('/family')}><Icon name="right" /></button></div>
-          <div className="it"><div className="tx"><b>{t('Help improve PAL')}</b><span>Share anonymous usage data</span></div>
+          <div className="it"><div className="tx"><b>{t('Help improve PAL')}</b><span>{t('Share anonymous usage data')}</span></div>
             <button className="sw2" role="switch" aria-checked={analytics} aria-label="Share usage data" onClick={() => togglePref('pal_usage_analytics', analytics, setAnalytics)} /></div>
-          <div className="it"><div className="tx"><b>{t('Download my data')}</b><span>A copy of everything PAL holds — coming soon</span></div>
+          <div className="it"><div className="tx"><b>{t('Download my data')}</b><span>{t('A copy of everything PAL holds — coming soon')}</span></div>
             <button className="iconbtn" aria-label="Download my data" disabled style={{ opacity: .5 }}><Icon name="dl" /></button></div>
           <div className="it" style={{ display: 'block' }}>
-            <div className="tx"><b style={{ color: 'var(--rose-deep)' }}>{t('Delete account')}</b><span>Permanently removes your account and all your data. This cannot be undone.</span></div>
+            <div className="tx"><b style={{ color: 'var(--rose-deep)' }}>{t('Delete account')}</b><span>{t('Permanently removes your account and all your data. This cannot be undone.')}</span></div>
             <button className="btn danger" style={{ marginTop: '.6em' }} onClick={() => { setDelError(null); setDelAccount(true) }}>{t('Delete account')}</button>
           </div>
         </div>
 
         <h2 className="s">{t('Account')}</h2>
         <div className="set">
-          <div className="it"><div className="tx"><b>{t('Profile and emergency contact')}</b><span>Name, photo, blood group, ABHA ID</span></div>
+          <div className="it"><div className="tx"><b>{t('Profile and emergency contact')}</b><span>{t('Name, photo, blood group, ABHA ID')}</span></div>
             <button className="iconbtn" aria-label="Open profile" onClick={() => router.push('/profile')}><Icon name="right" /></button></div>
           {phone && <div className="it"><div className="tx"><b>{t('Mobile number')}</b><span>{phone}</span></div></div>}
           <div className="it"><button className="btn sec" style={{ color: 'var(--rose-deep)' }} onClick={() => setSignOut(true)}>{t('Sign out')}</button></div>
@@ -172,23 +172,23 @@ export default function SettingsPage() {
 
       <div className={`overlay${signOut ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label="Sign out" onClick={e => { if (e.target === e.currentTarget) setSignOut(false) }}>
         <div className="sheet">
-          <h3>Sign out of PAL?</h3>
-          <p className="muted" style={{ marginTop: '.3em' }}>You can sign back in any time with your mobile number.</p>
+          <h3>{t('Sign out of PAL?')}</h3>
+          <p className="muted" style={{ marginTop: '.3em' }}>{t('You can sign back in any time with your mobile number.')}</p>
           <div className="stack2">
-            <button className="btn danger" onClick={doSignOut}>Sign out</button>
-            <button className="btn sec" onClick={() => setSignOut(false)}>Stay signed in</button>
+            <button className="btn danger" onClick={doSignOut}>{t('Sign out')}</button>
+            <button className="btn sec" onClick={() => setSignOut(false)}>{t('Stay signed in')}</button>
           </div>
         </div>
       </div>
 
       <div className={`overlay${delAccount ? ' on' : ''}`} role="dialog" aria-modal="true" aria-label="Delete account" onClick={e => { if (e.target === e.currentTarget && !deleting) setDelAccount(false) }}>
         <div className="sheet">
-          <h3>Delete your account?</h3>
-          <p className="muted" style={{ marginTop: '.3em' }}>This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account. <b>This cannot be undone.</b></p>
+          <h3>{t('Delete your account?')}</h3>
+          <p className="muted" style={{ marginTop: '.3em' }}>{t('This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.')} <b>{t('This cannot be undone.')}</b></p>
           {delError && <p className="small" style={{ color: 'var(--rose-deep)', marginTop: '.4em' }}>{delError}</p>}
           <div className="stack2">
-            <button className="btn danger" disabled={deleting} onClick={() => void doDeleteAccount()}>{deleting ? 'Deleting…' : 'Delete my account'}</button>
-            <button className="btn sec" disabled={deleting} onClick={() => setDelAccount(false)}>Keep my account</button>
+            <button className="btn danger" disabled={deleting} onClick={() => void doDeleteAccount()}>{deleting ? t('Deleting…') : t('Delete my account')}</button>
+            <button className="btn sec" disabled={deleting} onClick={() => setDelAccount(false)}>{t('Keep my account')}</button>
           </div>
         </div>
       </div>

@@ -32,6 +32,17 @@ const hi: Pack = {
   'Key readings': 'मुख्य रीडिंग', 'Reports and documents': 'रिपोर्ट और दस्तावेज़',
   'Ask about your health, in any language': 'अपनी सेहत के बारे में, किसी भी भाषा में पूछें', 'New question': 'नया प्रश्न', 'Past questions': 'पिछले प्रश्न', 'Thinking…': 'सोच रहे हैं…',
   'All your medicines': 'आपकी सभी दवाइयाँ', 'No upcoming visits.': 'कोई आगामी विज़िट नहीं।', 'Your family': 'आपका परिवार', 'Your groups': 'आपके समूह',
+  // Settings — membership, reading, privacy, account, dialogs
+  'No active plan': 'कोई सक्रिय प्लान नहीं', 'Choose a plan to unlock PAL for you or your family.': 'अपने या अपने परिवार के लिए PAL अनलॉक करने हेतु एक प्लान चुनें।', 'Choose a plan': 'प्लान चुनें',
+  'Family plan': 'फैमिली प्लान', 'Individual plan': 'व्यक्तिगत प्लान', 'PAL membership': 'PAL सदस्यता', 'Active': 'सक्रिय', 'Paused': 'रोका गया', 'Cancelled': 'रद्द किया गया',
+  'Pause membership': 'सदस्यता रोकें', 'Cancel membership': 'सदस्यता रद्द करें', 'Resume membership': 'सदस्यता फिर शुरू करें', 'Renew membership': 'सदस्यता नवीनीकृत करें', 'Renews on': 'नवीनीकरण तिथि',
+  'Makes every screen larger or smaller': 'हर स्क्रीन को बड़ा या छोटा करता है', 'Stronger colours and borders': 'गहरे रंग और किनारे', 'PAL speaks each answer automatically': 'PAL हर उत्तर अपने आप बोलकर सुनाता है',
+  'Show all {n} languages': 'सभी {n} भाषाएँ दिखाएँ', 'Skip the permission question in Ask': 'पूछें में अनुमति का प्रश्न छोड़ें', 'Manage family access and consents': 'परिवार की पहुँच और सहमति प्रबंधित करें',
+  'Share anonymous usage data': 'गुमनाम उपयोग डेटा साझा करें', 'A copy of everything PAL holds — coming soon': 'PAL के पास मौजूद सब कुछ की एक प्रति — जल्द आ रहा है',
+  'Delete account': 'खाता हटाएँ', 'Permanently removes your account and all your data. This cannot be undone.': 'आपका खाता और सारा डेटा स्थायी रूप से हटा देता है। इसे वापस नहीं किया जा सकता।', 'Name, photo, blood group, ABHA ID': 'नाम, फ़ोटो, ब्लड ग्रुप, ABHA ID',
+  'Sign out of PAL?': 'PAL से साइन आउट करें?', 'You can sign back in any time with your mobile number.': 'आप कभी भी अपने मोबाइल नंबर से फिर से साइन इन कर सकते हैं।', 'Stay signed in': 'साइन इन रहें',
+  'Delete your account?': 'अपना खाता हटाएँ?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'यह आपकी प्रोफ़ाइल, रिकॉर्ड, दवाइयाँ, विज़िट, बातचीत और आपके खाते की हर चीज़ को स्थायी रूप से हटा देता है।', 'This cannot be undone.': 'इसे वापस नहीं किया जा सकता।',
+  'Delete my account': 'मेरा खाता हटाएँ', 'Deleting…': 'हटाया जा रहा है…', 'Keep my account': 'मेरा खाता रखें', 'Could not delete your account': 'आपका खाता हटाया नहीं जा सका',
 }
 
 const mr: Pack = {
@@ -51,6 +62,17 @@ const mr: Pack = {
   'Key readings': 'मुख्य रीडिंग', 'Reports and documents': 'अहवाल व कागदपत्रे',
   'Ask about your health, in any language': 'तुमच्या आरोग्याबद्दल, कोणत्याही भाषेत विचारा', 'New question': 'नवीन प्रश्न', 'Past questions': 'मागील प्रश्न', 'Thinking…': 'विचार करत आहे…',
   'All your medicines': 'तुमची सर्व औषधे', 'No upcoming visits.': 'आगामी भेटी नाहीत.', 'Your family': 'तुमचे कुटुंब', 'Your groups': 'तुमचे समूह',
+  // Settings — membership, reading, privacy, account, dialogs
+  'No active plan': 'कोणताही सक्रिय प्लॅन नाही', 'Choose a plan to unlock PAL for you or your family.': 'तुमच्यासाठी किंवा कुटुंबासाठी PAL अनलॉक करण्यासाठी प्लॅन निवडा.', 'Choose a plan': 'प्लॅन निवडा',
+  'Family plan': 'कुटुंब प्लॅन', 'Individual plan': 'वैयक्तिक प्लॅन', 'PAL membership': 'PAL सदस्यत्व', 'Active': 'सक्रिय', 'Paused': 'थांबवले', 'Cancelled': 'रद्द केले',
+  'Pause membership': 'सदस्यत्व थांबवा', 'Cancel membership': 'सदस्यत्व रद्द करा', 'Resume membership': 'सदस्यत्व पुन्हा सुरू करा', 'Renew membership': 'सदस्यत्व नूतनीकरण करा', 'Renews on': 'नूतनीकरण तारीख',
+  'Makes every screen larger or smaller': 'प्रत्येक स्क्रीन मोठी किंवा लहान करते', 'Stronger colours and borders': 'गडद रंग आणि किनारी', 'PAL speaks each answer automatically': 'PAL प्रत्येक उत्तर आपोआप बोलते',
+  'Show all {n} languages': 'सर्व {n} भाषा दाखवा', 'Skip the permission question in Ask': 'विचारा मध्ये परवानगीचा प्रश्न वगळा', 'Manage family access and consents': 'कुटुंब प्रवेश आणि संमती व्यवस्थापित करा',
+  'Share anonymous usage data': 'निनावी वापर डेटा शेअर करा', 'A copy of everything PAL holds — coming soon': 'PAL कडे असलेल्या सर्व गोष्टींची प्रत — लवकरच येत आहे',
+  'Delete account': 'खाते हटवा', 'Permanently removes your account and all your data. This cannot be undone.': 'तुमचे खाते आणि सर्व डेटा कायमचा काढून टाकते. हे पूर्ववत करता येणार नाही.', 'Name, photo, blood group, ABHA ID': 'नाव, फोटो, रक्तगट, ABHA ID',
+  'Sign out of PAL?': 'PAL मधून साइन आउट करायचे?', 'You can sign back in any time with your mobile number.': 'तुम्ही कधीही तुमच्या मोबाइल नंबरने पुन्हा साइन इन करू शकता.', 'Stay signed in': 'साइन इन राहा',
+  'Delete your account?': 'तुमचे खाते हटवायचे?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'हे तुमची प्रोफाइल, नोंदी, औषधे, भेटी, संभाषणे आणि तुमच्या खात्यातील इतर सर्व काही कायमचे हटवते.', 'This cannot be undone.': 'हे पूर्ववत करता येणार नाही.',
+  'Delete my account': 'माझे खाते हटवा', 'Deleting…': 'हटवत आहे…', 'Keep my account': 'माझे खाते ठेवा', 'Could not delete your account': 'तुमचे खाते हटवता आले नाही',
 }
 
 const gu: Pack = {
@@ -70,6 +92,17 @@ const gu: Pack = {
   'Key readings': 'મુખ્ય રીડિંગ', 'Reports and documents': 'રિપોર્ટ અને દસ્તાવેજો',
   'Ask about your health, in any language': 'તમારા સ્વાસ્થ્ય વિશે, કોઈપણ ભાષામાં પૂછો', 'New question': 'નવો પ્રશ્ન', 'Past questions': 'ભૂતકાળના પ્રશ્નો', 'Thinking…': 'વિચારી રહ્યું છે…',
   'All your medicines': 'તમારી બધી દવાઓ', 'No upcoming visits.': 'કોઈ આગામી મુલાકાત નથી.', 'Your family': 'તમારું કુટુંબ', 'Your groups': 'તમારા જૂથો',
+  // Settings — membership, reading, privacy, account, dialogs
+  'No active plan': 'કોઈ સક્રિય પ્લાન નથી', 'Choose a plan to unlock PAL for you or your family.': 'તમારા અથવા તમારા કુટુંબ માટે PAL અનલૉક કરવા પ્લાન પસંદ કરો.', 'Choose a plan': 'પ્લાન પસંદ કરો',
+  'Family plan': 'કુટુંબ પ્લાન', 'Individual plan': 'વ્યક્તિગત પ્લાન', 'PAL membership': 'PAL સભ્યપદ', 'Active': 'સક્રિય', 'Paused': 'થોભાવ્યું', 'Cancelled': 'રદ કર્યું',
+  'Pause membership': 'સભ્યપદ થોભાવો', 'Cancel membership': 'સભ્યપદ રદ કરો', 'Resume membership': 'સભ્યપદ ફરી શરૂ કરો', 'Renew membership': 'સભ્યપદ નવીકરણ કરો', 'Renews on': 'નવીકરણ તારીખ',
+  'Makes every screen larger or smaller': 'દરેક સ્ક્રીન મોટી કે નાની કરે છે', 'Stronger colours and borders': 'ઘાટા રંગ અને કિનારીઓ', 'PAL speaks each answer automatically': 'PAL દરેક જવાબ આપમેળે બોલે છે',
+  'Show all {n} languages': 'બધી {n} ભાષાઓ બતાવો', 'Skip the permission question in Ask': 'પૂછોમાં પરવાનગીનો પ્રશ્ન છોડો', 'Manage family access and consents': 'કુટુંબ ઍક્સેસ અને સંમતિઓ મેનેજ કરો',
+  'Share anonymous usage data': 'અનામી વપરાશ ડેટા શેર કરો', 'A copy of everything PAL holds — coming soon': 'PAL પાસે રહેલી દરેક વસ્તુની નકલ — જલ્દી આવી રહ્યું છે',
+  'Delete account': 'ખાતું કાઢી નાખો', 'Permanently removes your account and all your data. This cannot be undone.': 'તમારું ખાતું અને બધો ડેટા કાયમ માટે કાઢી નાખે છે. આ પાછું લઈ શકાતું નથી.', 'Name, photo, blood group, ABHA ID': 'નામ, ફોટો, બ્લડ ગ્રુપ, ABHA ID',
+  'Sign out of PAL?': 'PAL માંથી સાઇન આઉટ કરવું?', 'You can sign back in any time with your mobile number.': 'તમે તમારા મોબાઇલ નંબરથી કોઈપણ સમયે ફરી સાઇન ઇન કરી શકો છો.', 'Stay signed in': 'સાઇન ઇન રહો',
+  'Delete your account?': 'તમારું ખાતું કાઢી નાખવું?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'આ તમારી પ્રોફાઇલ, રેકોર્ડ્સ, દવાઓ, મુલાકાતો, વાતચીતો અને તમારા ખાતાની બીજી બધી વસ્તુઓ કાયમ માટે કાઢી નાખે છે.', 'This cannot be undone.': 'આ પાછું લઈ શકાતું નથી.',
+  'Delete my account': 'મારું ખાતું કાઢી નાખો', 'Deleting…': 'કાઢી રહ્યું છે…', 'Keep my account': 'મારું ખાતું રાખો', 'Could not delete your account': 'તમારું ખાતું કાઢી શકાયું નથી',
 }
 
 const ta: Pack = {
@@ -89,6 +122,17 @@ const ta: Pack = {
   'Key readings': 'முக்கிய அளவீடுகள்', 'Reports and documents': 'அறிக்கைகள் மற்றும் ஆவணங்கள்',
   'Ask about your health, in any language': 'உங்கள் உடல்நலம் பற்றி, எந்த மொழியிலும் கேளுங்கள்', 'New question': 'புதிய கேள்வி', 'Past questions': 'கடந்த கேள்விகள்', 'Thinking…': 'யோசிக்கிறது…',
   'All your medicines': 'உங்கள் அனைத்து மருந்துகள்', 'No upcoming visits.': 'வரவிருக்கும் வருகைகள் இல்லை.', 'Your family': 'உங்கள் குடும்பம்', 'Your groups': 'உங்கள் குழுக்கள்',
+  // Settings — membership, reading, privacy, account, dialogs
+  'No active plan': 'செயலில் உள்ள திட்டம் இல்லை', 'Choose a plan to unlock PAL for you or your family.': 'உங்களுக்கோ குடும்பத்திற்கோ PAL-ஐ திறக்க ஒரு திட்டத்தைத் தேர்ந்தெடுக்கவும்.', 'Choose a plan': 'திட்டத்தைத் தேர்ந்தெடுக்கவும்',
+  'Family plan': 'குடும்ப திட்டம்', 'Individual plan': 'தனிநபர் திட்டம்', 'PAL membership': 'PAL உறுப்பினர்', 'Active': 'செயலில்', 'Paused': 'இடைநிறுத்தப்பட்டது', 'Cancelled': 'ரத்து செய்யப்பட்டது',
+  'Pause membership': 'உறுப்பினரை இடைநிறுத்து', 'Cancel membership': 'உறுப்பினரை ரத்து செய்', 'Resume membership': 'உறுப்பினரை மீண்டும் தொடங்கு', 'Renew membership': 'உறுப்பினரை புதுப்பி', 'Renews on': 'புதுப்பிக்கும் தேதி',
+  'Makes every screen larger or smaller': 'ஒவ்வொரு திரையையும் பெரிதாக்கும் அல்லது சிறிதாக்கும்', 'Stronger colours and borders': 'அடர் நிறங்களும் விளிம்புகளும்', 'PAL speaks each answer automatically': 'PAL ஒவ்வொரு பதிலையும் தானாக பேசும்',
+  'Show all {n} languages': 'அனைத்து {n} மொழிகளையும் காட்டு', 'Skip the permission question in Ask': 'கேளுங்கள் இல் அனுமதி கேள்வியைத் தவிர்', 'Manage family access and consents': 'குடும்ப அணுகல் மற்றும் ஒப்புதல்களை நிர்வகி',
+  'Share anonymous usage data': 'அநாமதேய பயன்பாட்டுத் தரவைப் பகிர்', 'A copy of everything PAL holds — coming soon': 'PAL வைத்திருக்கும் அனைத்தின் நகல் — விரைவில் வரும்',
+  'Delete account': 'கணக்கை நீக்கு', 'Permanently removes your account and all your data. This cannot be undone.': 'உங்கள் கணக்கையும் அனைத்து தரவையும் நிரந்தரமாக நீக்குகிறது. இதை மாற்ற முடியாது.', 'Name, photo, blood group, ABHA ID': 'பெயர், புகைப்படம், இரத்தப் பிரிவு, ABHA ID',
+  'Sign out of PAL?': 'PAL-இலிருந்து வெளியேறவா?', 'You can sign back in any time with your mobile number.': 'உங்கள் மொபைல் எண்ணுடன் எப்போது வேண்டுமானாலும் மீண்டும் உள்நுழையலாம்.', 'Stay signed in': 'உள்நுழைந்தே இரு',
+  'Delete your account?': 'உங்கள் கணக்கை நீக்கவா?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'இது உங்கள் சுயவிவரம், பதிவுகள், மருந்துகள், வருகைகள், உரையாடல்கள் மற்றும் உங்கள் கணக்கில் உள்ள அனைத்தையும் நிரந்தரமாக நீக்குகிறது.', 'This cannot be undone.': 'இதை மாற்ற முடியாது.',
+  'Delete my account': 'என் கணக்கை நீக்கு', 'Deleting…': 'நீக்குகிறது…', 'Keep my account': 'என் கணக்கை வைத்திரு', 'Could not delete your account': 'உங்கள் கணக்கை நீக்க முடியவில்லை',
 }
 
 const te: Pack = {
@@ -108,6 +152,17 @@ const te: Pack = {
   'Key readings': 'ముఖ్య రీడింగ్‌లు', 'Reports and documents': 'నివేదికలు మరియు పత్రాలు',
   'Ask about your health, in any language': 'మీ ఆరోగ్యం గురించి, ఏ భాషలోనైనా అడగండి', 'New question': 'కొత్త ప్రశ్న', 'Past questions': 'గత ప్రశ్నలు', 'Thinking…': 'ఆలోచిస్తోంది…',
   'All your medicines': 'మీ అన్ని మందులు', 'No upcoming visits.': 'రాబోయే సందర్శనలు లేవు.', 'Your family': 'మీ కుటుంబం', 'Your groups': 'మీ గ్రూపులు',
+  // Settings — membership, reading, privacy, account, dialogs
+  'No active plan': 'యాక్టివ్ ప్లాన్ లేదు', 'Choose a plan to unlock PAL for you or your family.': 'మీకు లేదా మీ కుటుంబానికి PAL అన్‌లాక్ చేయడానికి ప్లాన్ ఎంచుకోండి.', 'Choose a plan': 'ప్లాన్ ఎంచుకోండి',
+  'Family plan': 'కుటుంబ ప్లాన్', 'Individual plan': 'వ్యక్తిగత ప్లాన్', 'PAL membership': 'PAL సభ్యత్వం', 'Active': 'యాక్టివ్', 'Paused': 'నిలిపివేయబడింది', 'Cancelled': 'రద్దు చేయబడింది',
+  'Pause membership': 'సభ్యత్వాన్ని నిలిపివేయండి', 'Cancel membership': 'సభ్యత్వాన్ని రద్దు చేయండి', 'Resume membership': 'సభ్యత్వాన్ని తిరిగి ప్రారంభించండి', 'Renew membership': 'సభ్యత్వాన్ని పునరుద్ధరించండి', 'Renews on': 'పునరుద్ధరణ తేదీ',
+  'Makes every screen larger or smaller': 'ప్రతి స్క్రీన్‌ను పెద్దదిగా లేదా చిన్నదిగా చేస్తుంది', 'Stronger colours and borders': 'గాఢ రంగులు మరియు అంచులు', 'PAL speaks each answer automatically': 'PAL ప్రతి సమాధానాన్ని స్వయంచాలకంగా చదువుతుంది',
+  'Show all {n} languages': 'అన్ని {n} భాషలను చూపించు', 'Skip the permission question in Ask': 'అడగండిలో అనుమతి ప్రశ్నను దాటవేయి', 'Manage family access and consents': 'కుటుంబ యాక్సెస్ మరియు సమ్మతులను నిర్వహించండి',
+  'Share anonymous usage data': 'అనామక వినియోగ డేటాను షేర్ చేయండి', 'A copy of everything PAL holds — coming soon': 'PAL వద్ద ఉన్న ప్రతిదాని కాపీ — త్వరలో వస్తోంది',
+  'Delete account': 'ఖాతాను తొలగించండి', 'Permanently removes your account and all your data. This cannot be undone.': 'మీ ఖాతా మరియు మొత్తం డేటాను శాశ్వతంగా తొలగిస్తుంది. దీన్ని రద్దు చేయలేరు.', 'Name, photo, blood group, ABHA ID': 'పేరు, ఫోటో, బ్లడ్ గ్రూప్, ABHA ID',
+  'Sign out of PAL?': 'PAL నుండి సైన్ అవుట్ చేయాలా?', 'You can sign back in any time with your mobile number.': 'మీరు మీ మొబైల్ నంబర్‌తో ఎప్పుడైనా తిరిగి సైన్ ఇన్ చేయవచ్చు.', 'Stay signed in': 'సైన్ ఇన్‌లో ఉండండి',
+  'Delete your account?': 'మీ ఖాతాను తొలగించాలా?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'ఇది మీ ప్రొఫైల్, రికార్డులు, మందులు, సందర్శనలు, సంభాషణలు మరియు మీ ఖాతాలోని మిగతా అన్నింటినీ శాశ్వతంగా తొలగిస్తుంది.', 'This cannot be undone.': 'దీన్ని రద్దు చేయలేరు.',
+  'Delete my account': 'నా ఖాతాను తొలగించండి', 'Deleting…': 'తొలగిస్తోంది…', 'Keep my account': 'నా ఖాతాను ఉంచండి', 'Could not delete your account': 'మీ ఖాతాను తొలగించలేకపోయాం',
 }
 
 const bn: Pack = {
@@ -127,6 +182,17 @@ const bn: Pack = {
   'Key readings': 'মূল রিডিং', 'Reports and documents': 'রিপোর্ট ও নথি',
   'Ask about your health, in any language': 'আপনার স্বাস্থ্য সম্পর্কে, যেকোনো ভাষায় জিজ্ঞাসা করুন', 'New question': 'নতুন প্রশ্ন', 'Past questions': 'অতীত প্রশ্ন', 'Thinking…': 'ভাবছে…',
   'All your medicines': 'আপনার সব ওষুধ', 'No upcoming visits.': 'কোনো আসন্ন ভিজিট নেই।', 'Your family': 'আপনার পরিবার', 'Your groups': 'আপনার গ্রুপ',
+  // Settings — membership, reading, privacy, account, dialogs
+  'No active plan': 'কোনো সক্রিয় প্ল্যান নেই', 'Choose a plan to unlock PAL for you or your family.': 'আপনার বা আপনার পরিবারের জন্য PAL আনলক করতে একটি প্ল্যান বেছে নিন।', 'Choose a plan': 'একটি প্ল্যান বেছে নিন',
+  'Family plan': 'ফ্যামিলি প্ল্যান', 'Individual plan': 'ব্যক্তিগত প্ল্যান', 'PAL membership': 'PAL সদস্যপদ', 'Active': 'সক্রিয়', 'Paused': 'থামানো হয়েছে', 'Cancelled': 'বাতিল করা হয়েছে',
+  'Pause membership': 'সদস্যপদ থামান', 'Cancel membership': 'সদস্যপদ বাতিল করুন', 'Resume membership': 'সদস্যপদ পুনরায় শুরু করুন', 'Renew membership': 'সদস্যপদ নবায়ন করুন', 'Renews on': 'নবায়নের তারিখ',
+  'Makes every screen larger or smaller': 'প্রতিটি স্ক্রিন বড় বা ছোট করে', 'Stronger colours and borders': 'গাঢ় রং ও সীমানা', 'PAL speaks each answer automatically': 'PAL প্রতিটি উত্তর স্বয়ংক্রিয়ভাবে বলে',
+  'Show all {n} languages': 'সব {n} ভাষা দেখান', 'Skip the permission question in Ask': 'জিজ্ঞাসায় অনুমতির প্রশ্ন এড়িয়ে যান', 'Manage family access and consents': 'পরিবারের অ্যাক্সেস ও সম্মতি পরিচালনা করুন',
+  'Share anonymous usage data': 'বেনামী ব্যবহারের ডেটা শেয়ার করুন', 'A copy of everything PAL holds — coming soon': 'PAL-এর কাছে থাকা সবকিছুর একটি অনুলিপি — শীঘ্রই আসছে',
+  'Delete account': 'অ্যাকাউন্ট মুছুন', 'Permanently removes your account and all your data. This cannot be undone.': 'আপনার অ্যাকাউন্ট ও সমস্ত ডেটা স্থায়ীভাবে মুছে ফেলে। এটি আর ফেরানো যাবে না।', 'Name, photo, blood group, ABHA ID': 'নাম, ছবি, রক্তের গ্রুপ, ABHA ID',
+  'Sign out of PAL?': 'PAL থেকে সাইন আউট করবেন?', 'You can sign back in any time with your mobile number.': 'আপনি যেকোনো সময় আপনার মোবাইল নম্বর দিয়ে আবার সাইন ইন করতে পারেন।', 'Stay signed in': 'সাইন ইন থাকুন',
+  'Delete your account?': 'আপনার অ্যাকাউন্ট মুছবেন?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'এটি আপনার প্রোফাইল, রেকর্ড, ওষুধ, ভিজিট, কথোপকথন এবং আপনার অ্যাকাউন্টের অন্য সবকিছু স্থায়ীভাবে মুছে ফেলে।', 'This cannot be undone.': 'এটি আর ফেরানো যাবে না।',
+  'Delete my account': 'আমার অ্যাকাউন্ট মুছুন', 'Deleting…': 'মুছে ফেলা হচ্ছে…', 'Keep my account': 'আমার অ্যাকাউন্ট রাখুন', 'Could not delete your account': 'আপনার অ্যাকাউন্ট মোছা যায়নি',
 }
 
 const kn: Pack = {
@@ -146,6 +212,17 @@ const kn: Pack = {
   'Key readings': 'ಪ್ರಮುಖ ರೀಡಿಂಗ್‌ಗಳು', 'Reports and documents': 'ವರದಿಗಳು ಮತ್ತು ದಾಖಲೆಗಳು',
   'Ask about your health, in any language': 'ನಿಮ್ಮ ಆರೋಗ್ಯದ ಬಗ್ಗೆ, ಯಾವುದೇ ಭಾಷೆಯಲ್ಲಿ ಕೇಳಿ', 'New question': 'ಹೊಸ ಪ್ರಶ್ನೆ', 'Past questions': 'ಹಿಂದಿನ ಪ್ರಶ್ನೆಗಳು', 'Thinking…': 'ಯೋಚಿಸುತ್ತಿದೆ…',
   'All your medicines': 'ನಿಮ್ಮ ಎಲ್ಲಾ ಔಷಧಿಗಳು', 'No upcoming visits.': 'ಮುಂಬರುವ ಭೇಟಿಗಳಿಲ್ಲ.', 'Your family': 'ನಿಮ್ಮ ಕುಟುಂಬ', 'Your groups': 'ನಿಮ್ಮ ಗುಂಪುಗಳು',
+  // Settings — membership, reading, privacy, account, dialogs
+  'No active plan': 'ಸಕ್ರಿಯ ಪ್ಲಾನ್ ಇಲ್ಲ', 'Choose a plan to unlock PAL for you or your family.': 'ನಿಮಗಾಗಿ ಅಥವಾ ನಿಮ್ಮ ಕುಟುಂಬಕ್ಕಾಗಿ PAL ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಪ್ಲಾನ್ ಆಯ್ಕೆಮಾಡಿ.', 'Choose a plan': 'ಪ್ಲಾನ್ ಆಯ್ಕೆಮಾಡಿ',
+  'Family plan': 'ಕುಟುಂಬ ಪ್ಲಾನ್', 'Individual plan': 'ವೈಯಕ್ತಿಕ ಪ್ಲಾನ್', 'PAL membership': 'PAL ಸದಸ್ಯತ್ವ', 'Active': 'ಸಕ್ರಿಯ', 'Paused': 'ವಿರಾಮಗೊಳಿಸಲಾಗಿದೆ', 'Cancelled': 'ರದ್ದುಗೊಳಿಸಲಾಗಿದೆ',
+  'Pause membership': 'ಸದಸ್ಯತ್ವ ವಿರಾಮಗೊಳಿಸಿ', 'Cancel membership': 'ಸದಸ್ಯತ್ವ ರದ್ದುಗೊಳಿಸಿ', 'Resume membership': 'ಸದಸ್ಯತ್ವ ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ', 'Renew membership': 'ಸದಸ್ಯತ್ವ ನವೀಕರಿಸಿ', 'Renews on': 'ನವೀಕರಣ ದಿನಾಂಕ',
+  'Makes every screen larger or smaller': 'ಪ್ರತಿ ಸ್ಕ್ರೀನ್ ಅನ್ನು ದೊಡ್ಡದಾಗಿ ಅಥವಾ ಚಿಕ್ಕದಾಗಿ ಮಾಡುತ್ತದೆ', 'Stronger colours and borders': 'ಗಾಢ ಬಣ್ಣಗಳು ಮತ್ತು ಅಂಚುಗಳು', 'PAL speaks each answer automatically': 'PAL ಪ್ರತಿ ಉತ್ತರವನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಹೇಳುತ್ತದೆ',
+  'Show all {n} languages': 'ಎಲ್ಲಾ {n} ಭಾಷೆಗಳನ್ನು ತೋರಿಸಿ', 'Skip the permission question in Ask': 'ಕೇಳಿ ನಲ್ಲಿ ಅನುಮತಿ ಪ್ರಶ್ನೆಯನ್ನು ಬಿಟ್ಟುಬಿಡಿ', 'Manage family access and consents': 'ಕುಟುಂಬ ಪ್ರವೇಶ ಮತ್ತು ಒಪ್ಪಿಗೆಗಳನ್ನು ನಿರ್ವಹಿಸಿ',
+  'Share anonymous usage data': 'ಅನಾಮಧೇಯ ಬಳಕೆ ಡೇಟಾ ಹಂಚಿಕೊಳ್ಳಿ', 'A copy of everything PAL holds — coming soon': 'PAL ಬಳಿ ಇರುವ ಎಲ್ಲದರ ಪ್ರತಿ — ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ',
+  'Delete account': 'ಖಾತೆ ಅಳಿಸಿ', 'Permanently removes your account and all your data. This cannot be undone.': 'ನಿಮ್ಮ ಖಾತೆ ಮತ್ತು ಎಲ್ಲಾ ಡೇಟಾವನ್ನು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ. ಇದನ್ನು ಹಿಂಪಡೆಯಲಾಗುವುದಿಲ್ಲ.', 'Name, photo, blood group, ABHA ID': 'ಹೆಸರು, ಫೋಟೋ, ರಕ್ತದ ಗುಂಪು, ABHA ID',
+  'Sign out of PAL?': 'PAL ನಿಂದ ಸೈನ್ ಔಟ್ ಮಾಡುವುದೇ?', 'You can sign back in any time with your mobile number.': 'ನೀವು ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಮ್ಮ ಮೊಬೈಲ್ ಸಂಖ್ಯೆಯಿಂದ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಮಾಡಬಹುದು.', 'Stay signed in': 'ಸೈನ್ ಇನ್ ಆಗಿರಿ',
+  'Delete your account?': 'ನಿಮ್ಮ ಖಾತೆ ಅಳಿಸುವುದೇ?', 'This permanently deletes your profile, records, medicines, visits, conversations and everything else in your account.': 'ಇದು ನಿಮ್ಮ ಪ್ರೊಫೈಲ್, ದಾಖಲೆಗಳು, ಔಷಧಿಗಳು, ಭೇಟಿಗಳು, ಸಂಭಾಷಣೆಗಳು ಮತ್ತು ನಿಮ್ಮ ಖಾತೆಯ ಉಳಿದ ಎಲ್ಲವನ್ನೂ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸುತ್ತದೆ.', 'This cannot be undone.': 'ಇದನ್ನು ಹಿಂಪಡೆಯಲಾಗುವುದಿಲ್ಲ.',
+  'Delete my account': 'ನನ್ನ ಖಾತೆ ಅಳಿಸಿ', 'Deleting…': 'ಅಳಿಸಲಾಗುತ್ತಿದೆ…', 'Keep my account': 'ನನ್ನ ಖಾತೆ ಇರಿಸಿ', 'Could not delete your account': 'ನಿಮ್ಮ ಖಾತೆ ಅಳಿಸಲಾಗಲಿಲ್ಲ',
 }
 
 const PACKS: Record<string, Pack> = { hi, mr, gu, ta, te, bn, kn }
