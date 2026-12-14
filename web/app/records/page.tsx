@@ -12,6 +12,7 @@ import { Icon } from '@/components/ui/Icon'
 import { Reading, readingFromFact } from '@/components/ui/Reading'
 import { getPatientLabTests, type LabTest } from '@/lib/records-api'
 import { getHealthFacts, type HealthFact } from '@/lib/api'
+import { useUiT } from '@/lib/ui-i18n'
 
 type Filter = 'all' | 'lab' | 'rx' | 'notes' | 'mine'
 const FILTERS: { id: Filter; label: string }[] = [
@@ -42,6 +43,7 @@ function shortDate(iso?: string | null): string {
 
 export default function RecordsPage() {
   const router = useRouter()
+  const { t } = useUiT()
   const [patientId, setPatientId] = useState<string | null>(null)
   const [tests, setTests] = useState<LabTest[]>([])
   const [facts, setFacts] = useState<HealthFact[]>([])
@@ -102,39 +104,39 @@ export default function RecordsPage() {
     <AppShell active="records" title="Health records">
       <div className="page">
         <div className="headrow">
-          <div><h1 className="h">Health records</h1><p className="lede">Reports, prescriptions and visit notes.</p></div>
-          <button className="btn pri" onClick={() => router.push('/upload')}><Icon name="cam" /> Add a report</button>
+          <div><h1 className="h">{t('Health records')}</h1><p className="lede">{t('Reports, prescriptions and visit notes.')}</p></div>
+          <button className="btn pri" onClick={() => router.push('/upload')}><Icon name="cam" /> {t('Add a report')}</button>
         </div>
 
         <div className="filters" role="group" aria-label="Filter records">
           {FILTERS.map(f => (
-            <button key={f.id} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>
+            <button key={f.id} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{t(f.label)}</button>
           ))}
         </div>
 
-        {error && <div className="alertcard" style={{ marginTop: '.8em' }}><Icon name="alert" /><div><b>Couldn&apos;t load records</b><span className="muted small">{error}</span></div></div>}
+        {error && <div className="alertcard" style={{ marginTop: '.8em' }}><Icon name="alert" /><div><b>{t("Couldn't load records")}</b><span className="muted small">{error}</span></div></div>}
 
         <div className="homegrid" style={{ marginTop: '.4em' }}>
           <div>
-            <h2 className="s">Reports and documents</h2>
+            <h2 className="s">{t('Reports and documents')}</h2>
             {loading ? (
-              <div className="muted">Loading…</div>
+              <div className="muted">{t('Loading…')}</div>
             ) : filtered.length === 0 ? (
-              <article className="card"><p className="muted">No records in this view yet. Add a report to get started.</p></article>
+              <article className="card"><p className="muted">{t('No records in this view yet. Add a report to get started.')}</p></article>
             ) : (
               filtered.map(([month, items]) => (
                 <div key={month}>
                   <p className="small muted" style={{ margin: '1em 0 .5em' }}>{month}</p>
                   <div className="list">
-                    {items.map(t => {
-                      const kind = kindOf(t)
+                    {items.map(rec => {
+                      const kind = kindOf(rec)
                       const ic = kind === 'rx' ? 'rx' : kind === 'notes' ? 'note' : 'lab'
                       const icon = kind === 'rx' ? 'pill' : kind === 'notes' ? 'ask' : 'rec'
                       return (
-                        <button key={t.id} className="li" onClick={() => router.push(`/records/${t.id}`)}>
+                        <button key={rec.id} className="li" onClick={() => router.push(`/records/${rec.id}`)}>
                           <span className={`ic ${ic}`}><Icon name={icon as 'pill' | 'ask' | 'rec'} /></span>
-                          <span className="tx"><b>{t.report_name}</b><span>{[t.lab_name || t.ordered_by, shortDate(t.result_date || t.ordered_date)].filter(Boolean).join(', ')}</span></span>
-                          {t.has_abnormal_values && <span className="tag warn">Check</span>}
+                          <span className="tx"><b>{rec.report_name}</b><span>{[rec.lab_name || rec.ordered_by, shortDate(rec.result_date || rec.ordered_date)].filter(Boolean).join(', ')}</span></span>
+                          {rec.has_abnormal_values && <span className="tag warn">{t('Check')}</span>}
                           <Icon name="right" className="ico chev" />
                         </button>
                       )
@@ -146,15 +148,15 @@ export default function RecordsPage() {
           </div>
 
           <div>
-            <h2 className="s">Key readings</h2>
+            <h2 className="s">{t('Key readings')}</h2>
             {readings.length === 0 ? (
-              <article className="card"><p className="muted">No readings yet. They appear here as reports are added.</p></article>
+              <article className="card"><p className="muted">{t('No readings yet. They appear here as reports are added.')}</p></article>
             ) : (
               <div className="card">
                 {readings.map(f => <Reading key={f.id} {...readingFromFact(f)} />)}
               </div>
             )}
-            <p className="small muted" style={{ marginTop: '.8em' }}>Tap any report to see the full result.</p>
+            <p className="small muted" style={{ marginTop: '.8em' }}>{t('Tap any report to see the full result.')}</p>
           </div>
         </div>
       </div>

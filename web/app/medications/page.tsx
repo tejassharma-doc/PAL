@@ -15,6 +15,7 @@ import {
   createMedicationSchedule, updateMedicationSchedule, deleteMedicationSchedule,
   type MedicationSchedule, type PendingDose, type DoseResponse,
 } from '@/lib/medications-api'
+import { useUiT } from '@/lib/ui-i18n'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const DOW_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -42,6 +43,7 @@ function doseState(d: PendingDose): DoseState {
 
 export default function MedicationsPage() {
   const router = useRouter()
+  const { t } = useUiT()
   const [patientId, setPatientId] = useState<string | null>(null)
   const [schedules, setSchedules] = useState<MedicationSchedule[]>([])
   const [doses, setDoses] = useState<PendingDose[]>([])
@@ -144,10 +146,10 @@ export default function MedicationsPage() {
   const remove = async (s: MedicationSchedule) => { await deleteMedicationSchedule(s.id); await load() }
 
   function scheduleSummary(s: MedicationSchedule): string {
-    const t = (s.times || []).map(fmtTime).join(', ') || '—'
+    const timeStr = (s.times || []).map(fmtTime).join(', ') || '—'
     const dows = s.days_of_week?.length ? s.days_of_week : [0, 1, 2, 3, 4, 5, 6]
-    const d = dows.length === 7 ? 'every day' : dows.map(x => DAYS[x]).join(', ')
-    return `${t} · ${d}`
+    const d = dows.length === 7 ? t('every day') : dows.map(x => t(DAYS[x])).join(', ')
+    return `${timeStr} · ${d}`
   }
 
   const dateLabel = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -156,28 +158,28 @@ export default function MedicationsPage() {
     <AppShell active="meds" title="Medicines" medsBadge={dueCount}>
       <div className="page narrow">
         <div className="headrow">
-          <div><h1 className="h">Today&apos;s medicines</h1><p className="lede">{dateLabel}</p></div>
-          <button className="btn sec" onClick={startAdd}><Icon name="plus" /> Add a medicine</button>
+          <div><h1 className="h">{t("Today's medicines")}</h1><p className="lede">{dateLabel}</p></div>
+          <button className="btn sec" onClick={startAdd}><Icon name="plus" /> {t('Add a medicine')}</button>
         </div>
 
-        {error && <div className="alertcard" style={{ marginTop: '1em' }}><Icon name="alert" /><div><b>Something went wrong</b><span className="muted small">{error}</span></div></div>}
+        {error && <div className="alertcard" style={{ marginTop: '1em' }}><Icon name="alert" /><div><b>{t('Something went wrong')}</b><span className="muted small">{error}</span></div></div>}
 
         {/* add / edit form */}
         {showAdd && (
           <article className="card" style={{ marginTop: '1em' }}>
-            <h2 className="s" style={{ marginTop: 0 }}>{editingId ? 'Edit medicine' : 'Add a medicine'}</h2>
-            <div className="field"><label>Medicine name</label><input value={medicine} onChange={e => setMedicine(e.target.value)} placeholder="e.g. Atorvastatin" /></div>
-            <div className="field"><label>Dosage (optional)</label><input value={dosage} onChange={e => setDosage(e.target.value)} placeholder="e.g. 1 tablet" /></div>
-            <div className="field"><label>Times</label>
+            <h2 className="s" style={{ marginTop: 0 }}>{editingId ? t('Edit medicine') : t('Add a medicine')}</h2>
+            <div className="field"><label>{t('Medicine name')}</label><input value={medicine} onChange={e => setMedicine(e.target.value)} placeholder={t('e.g. Atorvastatin')} /></div>
+            <div className="field"><label>{t('Dosage (optional)')}</label><input value={dosage} onChange={e => setDosage(e.target.value)} placeholder={t('e.g. 1 tablet')} /></div>
+            <div className="field"><label>{t('Times')}</label>
               {times.map((t, i) => (
                 <div key={i} className="row" style={{ marginBottom: 6 }}>
                   <input type="time" style={{ flex: 1 }} value={t} onChange={e => setTimes(p => p.map((x, j) => j === i ? e.target.value : x))} />
                   {times.length > 1 && <button className="btn sec" onClick={() => setTimes(p => p.filter((_, j) => j !== i))}>✕</button>}
                 </div>
               ))}
-              <button className="btn ghost" style={{ padding: 0 }} onClick={() => setTimes(p => [...p, '12:00'])}>+ add another time</button>
+              <button className="btn ghost" style={{ padding: 0 }} onClick={() => setTimes(p => [...p, '12:00'])}>{t('+ add another time')}</button>
             </div>
-            <div className="field"><label>Days (none = every day)</label>
+            <div className="field"><label>{t('Days (none = every day)')}</label>
               <div className="row">
                 {DAYS.map((d, i) => (
                   <button key={d} title={d} onClick={() => toggleDay(i)} aria-pressed={days.includes(i)}
@@ -188,20 +190,20 @@ export default function MedicationsPage() {
               </div>
             </div>
             <div className="row" style={{ marginTop: '1em' }}>
-              <button className="btn pri" onClick={() => void submit()} disabled={saving || !medicine.trim()}>{saving ? 'Saving…' : editingId ? 'Save changes' : 'Add reminder'}</button>
-              <button className="btn ghost" onClick={() => { resetForm(); setShowAdd(false) }}>Cancel</button>
+              <button className="btn pri" onClick={() => void submit()} disabled={saving || !medicine.trim()}>{saving ? t('Saving…') : editingId ? t('Save changes') : t('Add reminder')}</button>
+              <button className="btn ghost" onClick={() => { resetForm(); setShowAdd(false) }}>{t('Cancel')}</button>
             </div>
           </article>
         )}
 
         {/* today's timeline */}
         {loading ? (
-          <div className="muted" style={{ marginTop: '1.4em' }}>Loading…</div>
+          <div className="muted" style={{ marginTop: '1.4em' }}>{t('Loading…')}</div>
         ) : todayDoses.length > 0 ? (
           <div className="tl" style={{ marginTop: '1.4em' }}>
             {todayDoses.map(dose => {
               const sch = schedById.get(dose.schedule_id)
-              const name = sch?.medicine_name || 'Medicine'
+              const name = sch?.medicine_name || t('Medicine')
               const dose2 = sch?.dosage ? `${sch.dosage}` : ''
               const st = doseState(dose)
               return (
@@ -212,16 +214,16 @@ export default function MedicationsPage() {
                       <div className="head">
                         <div className="pillico"><Icon name="pill" /></div>
                         <div>
-                          <div className="when">Due now, {fmtTime(dose.scheduled_time)}</div>
+                          <div className="when">{t('Due now')}, {fmtTime(dose.scheduled_time)}</div>
                           <div className="what">{name}</div>
                           {dose2 && <div className="dhow">{dose2}</div>}
                         </div>
                       </div>
                       <div className="acts">
-                        <button className="btn pri" disabled={busyDose === dose.id} onClick={() => void respond(dose, 'yes')}><Icon name="check" /> Yes, I took it</button>
+                        <button className="btn pri" disabled={busyDose === dose.id} onClick={() => void respond(dose, 'yes')}><Icon name="check" /> {t('Yes, I took it')}</button>
                         <div className="two">
-                          <button className="btn sec" disabled={busyDose === dose.id} onClick={() => void respond(dose, 'snooze_10')}><Icon name="clock" /> In 10 minutes</button>
-                          <button className="btn sec" disabled={busyDose === dose.id} onClick={() => void respond(dose, 'no')}>Skip this dose</button>
+                          <button className="btn sec" disabled={busyDose === dose.id} onClick={() => void respond(dose, 'snooze_10')}><Icon name="clock" /> {t('In 10 minutes')}</button>
+                          <button className="btn sec" disabled={busyDose === dose.id} onClick={() => void respond(dose, 'no')}>{t('Skip this dose')}</button>
                         </div>
                       </div>
                     </article>
@@ -230,8 +232,8 @@ export default function MedicationsPage() {
                       <div className="pillico" style={st === 'skipped' ? { background: 'var(--soft)', color: 'var(--ink-3)' } : undefined}><Icon name="pill" /></div>
                       <div><b>{name}</b>{dose2 && <div className="muted small">{dose2}</div>}</div>
                       {st === 'taken'
-                        ? <span className="tag ok st"><Icon name="check" /> Taken</span>
-                        : <span className="tag warn st">Skipped</span>}
+                        ? <span className="tag ok st"><Icon name="check" /> {t('Taken')}</span>
+                        : <span className="tag warn st">{t('Skipped')}</span>}
                     </div>
                   )}
                 </div>
@@ -239,13 +241,13 @@ export default function MedicationsPage() {
             })}
           </div>
         ) : (
-          <p className="muted" style={{ marginTop: '1.4em' }}>No doses scheduled for today.</p>
+          <p className="muted" style={{ marginTop: '1.4em' }}>{t('No doses scheduled for today.')}</p>
         )}
 
         {/* all medicines */}
-        <h2 className="s">All your medicines</h2>
+        <h2 className="s">{t('All your medicines')}</h2>
         {schedules.length === 0 && !loading ? (
-          <article className="card"><p className="muted">No medicines yet. Add one above, or upload a prescription.</p></article>
+          <article className="card"><p className="muted">{t('No medicines yet. Add one above, or upload a prescription.')}</p></article>
         ) : (
           <div className="list">
             {schedules.map(s => (
@@ -253,18 +255,18 @@ export default function MedicationsPage() {
                 <span className={`ic ${s.active ? 'rx' : ''}`}><Icon name="pill" /></span>
                 <span className="tx">
                   <b>{s.medicine_name}{s.dosage ? ` ${s.dosage}` : ''}</b>
-                  <span>{scheduleSummary(s)}{!s.active ? ' · Paused' : ''}</span>
+                  <span>{scheduleSummary(s)}{!s.active ? ` · ${t('Paused')}` : ''}</span>
                 </span>
                 <span className="row" style={{ flexWrap: 'nowrap', gap: '.4em' }}>
-                  <button className="btn sec small" style={{ minHeight: '2.4em', padding: '0 .7em' }} onClick={() => startEdit(s)}>Edit</button>
-                  <button className="btn sec small" style={{ minHeight: '2.4em', padding: '0 .7em' }} onClick={() => void toggleActive(s)}>{s.active ? 'Pause' : 'Resume'}</button>
-                  <button className="btn ghost small" style={{ minHeight: '2.4em', color: 'var(--rose-deep)' }} onClick={() => void remove(s)}>Delete</button>
+                  <button className="btn sec small" style={{ minHeight: '2.4em', padding: '0 .7em' }} onClick={() => startEdit(s)}>{t('Edit')}</button>
+                  <button className="btn sec small" style={{ minHeight: '2.4em', padding: '0 .7em' }} onClick={() => void toggleActive(s)}>{s.active ? t('Pause') : t('Resume')}</button>
+                  <button className="btn ghost small" style={{ minHeight: '2.4em', color: 'var(--rose-deep)' }} onClick={() => void remove(s)}>{t('Delete')}</button>
                 </span>
               </div>
             ))}
           </div>
         )}
-        <p className="muted small" style={{ marginTop: '1em' }}>New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.</p>
+        <p className="muted small" style={{ marginTop: '1em' }}>{t('New prescriptions from your doctor are added here automatically. Reminders arrive as a notification at each time.')}</p>
       </div>
     </AppShell>
   )
