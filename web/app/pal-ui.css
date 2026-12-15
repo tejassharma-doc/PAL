@@ -592,7 +592,11 @@
 .palui .macro span { font-size: .78em; color: var(--ink-3); }
 .palui .rtime { display: flex; align-items: center; gap: .4em; font-size: .9em; color: var(--ink-2); margin: 0; }
 .palui .rtime .ico { width: 1.1em; }
+.palui .rcols { display: grid; grid-template-columns: minmax(0,1fr); gap: 1em; }
 .palui .rcols h4 { font-size: .95em; font-weight: 600; color: var(--jade-deep); margin-bottom: .4em; }
+.palui .ing { list-style: none; display: grid; gap: .35em; padding: 0; margin: 0; }
+.palui .ing li { padding-left: 1.1em; position: relative; }
+.palui .ing li::before { content: ""; position: absolute; left: 0; top: .6em; width: .45em; height: .45em; border-radius: 50%; background: var(--jade); }
 .palui .rsteps { list-style: none; counter-reset: st; display: grid; gap: .6em; padding: 0; margin: 0; }
 .palui .rsteps li { counter-increment: st; display: grid; grid-template-columns: 1.9em minmax(0,1fr); gap: .6em; line-height: 1.5; }
 .palui .rsteps li::before { content: counter(st); width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--jade-tint); color: var(--jade-deep); font-weight: 700; display: grid; place-items: center; font-size: .9em; }
@@ -621,6 +625,7 @@
   .palui .ntabs button { flex-direction: row; font-size: .95em; }
   .palui .meals { grid-template-columns: 1fr 1fr; }
   .palui .tgrid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .palui .rcols.two { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); }
 }
 @media (min-width:1100px) {
   .palui .meals { grid-template-columns: repeat(3,minmax(0,1fr)); }

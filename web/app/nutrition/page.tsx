@@ -239,9 +239,13 @@ export default function NutritionPage() {
                                         <div><b>{it.carb_g != null ? `${num(it.carb_g)} g` : '—'}</b><span>{t('carbs')}</span></div>
                                         <div><b>{it.fat_g != null ? `${num(it.fat_g)} g` : '—'}</b><span>{t('fat')}</span></div>
                                       </div>
-                                      {(it.serving_qty != null || it.serving_unit) ? (
-                                        <p className="rtime"><Icon name="bowl" /> {t('Serving')}: {num(it.serving_qty)}{it.serving_unit ? ` ${it.serving_unit}` : ''}</p>
-                                      ) : null}
+                                      <p className="rtime">
+                                        <Icon name="clock" />{' '}
+                                        {[
+                                          it.serving_qty != null ? `${num(it.serving_qty)}${it.serving_unit ? ' ' + it.serving_unit : ''} ${t('per serving')}` : null,
+                                          it.servings != null ? `${t('Makes')} ${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
+                                        ].filter(Boolean).join('. ') || t('Makes 1 serving')}.
+                                      </p>
                                       <div className="rcols">
                                         <div>
                                           <h4>{t('How to make it')}</h4>
