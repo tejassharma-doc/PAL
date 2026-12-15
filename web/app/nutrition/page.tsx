@@ -70,6 +70,7 @@ export default function NutritionPage() {
   const [rx, setRx] = useState<NutritionPrescription | null>(null)
   const [tab, setTab] = useState<Tab>('meals')
   const [dayIdx, setDayIdx] = useState(0)
+  const [recipe, setRecipe] = useState<NutritionMenuItem | null>(null)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -200,6 +201,20 @@ export default function NutritionPage() {
                                     it.protein_g != null ? `${num(it.protein_g)} ${t('g protein')}` : null,
                                   ].filter(Boolean).join(', ')}
                                 </span>
+                                {it.instructions ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setRecipe(it)}
+                                    style={{
+                                      display: 'inline-flex', alignItems: 'center', gap: '.35em',
+                                      marginTop: '.4em', padding: 0, background: 'none', border: 'none',
+                                      color: 'var(--accent, #157a4e)', font: 'inherit', fontWeight: 600,
+                                      cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: '2px',
+                                    }}
+                                  >
+                                    <Icon name="bowl" /> {t('How to make')}
+                                  </button>
+                                ) : null}
                               </div>
                             ))}
                           </article>
@@ -327,6 +342,48 @@ export default function NutritionPage() {
               {t('Given by')} {rx.dietitian_name || t('your dietitian')} {t('on')} {fmtDate(rx.issued_at)}. {t("When it's updated, the new version replaces this one.")}
             </p>
           </>
+        )}
+
+        {/* Recipe "how to make" sheet */}
+        {recipe && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setRecipe(null)}
+            style={{
+              position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.45)',
+              display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
+            }}
+          >
+            <div
+              onClick={e => e.stopPropagation()}
+              style={{
+                background: 'var(--card, #fff)', color: 'inherit', width: '100%', maxWidth: 560,
+                maxHeight: '85vh', overflowY: 'auto', borderRadius: '18px 18px 0 0',
+                padding: '1.25em 1.25em 2em', boxShadow: '0 -8px 40px rgba(0,0,0,.25)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1em' }}>
+                <div>
+                  <span className="tag ok"><Icon name="bowl" /> {t('How to make')}</span>
+                  <h2 className="s" style={{ marginTop: '.4em' }}>{recipe.recipe_name || t('Dish')}</h2>
+                </div>
+                <button className="btn sec" type="button" onClick={() => setRecipe(null)} aria-label={t('Close')}>
+                  <Icon name="x" />
+                </button>
+              </div>
+              <p className="muted small" style={{ marginTop: '.2em' }}>
+                {[
+                  recipe.serving_qty != null ? `${num(recipe.serving_qty)}${recipe.serving_unit ? ' ' + recipe.serving_unit : ''}` : null,
+                  recipe.energy_kcal != null ? `${num(recipe.energy_kcal)} ${t('kcal')}` : null,
+                  recipe.protein_g != null ? `${num(recipe.protein_g)} ${t('g protein')}` : null,
+                ].filter(Boolean).join(' · ')}
+              </p>
+              <div style={{ marginTop: '.9em', whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
+                {recipe.instructions || t('No recipe steps were provided for this dish.')}
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </AppShell>

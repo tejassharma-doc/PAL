@@ -157,11 +157,13 @@ async def store_nutrition_prescription(conn, payload: dict) -> Optional[str]:
                 await conn.execute(
                     """INSERT INTO nutrition_menu_items (
                         prescription_id, day_number, day_label, feed_time, recipe_id, recipe_name,
-                        servings, energy_kcal, protein_g, carb_g, fat_g, fibre_g, sugar_g, nutrients
-                    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb)""",
+                        servings, energy_kcal, protein_g, carb_g, fat_g, fibre_g, sugar_g,
+                        serving_qty, serving_unit, instructions, nutrients
+                    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb)""",
                     pid, dn, dl, item.get("feedTime"), item.get("recipeId"), item.get("recipeName"),
                     _num(item.get("servings")), _num(n.get("energyKcal")), _num(n.get("proteinG")),
-                    _num(n.get("carbG")), _num(n.get("fatG")), _num(n.get("fibreG")), _num(n.get("sugarG")), _jsonb(n),
+                    _num(n.get("carbG")), _num(n.get("fatG")), _num(n.get("fibreG")), _num(n.get("sugarG")),
+                    _num(item.get("servingQty")), item.get("servingUnit"), item.get("instructions"), _jsonb(n),
                 )
             dt_tot = day.get("dayTotals") or {}
             if dt_tot:

@@ -122,10 +122,17 @@ CREATE TABLE IF NOT EXISTS nutrition_menu_items (
     fat_g           NUMERIC,
     fibre_g         NUMERIC,
     sugar_g         NUMERIC,
+    serving_qty     NUMERIC,     -- recipe serving size (e.g. 117.8)
+    serving_unit    TEXT,        -- recipe serving unit (e.g. g / ml)
+    instructions    TEXT,        -- recipe "how to make" steps (may be null)
     nutrients       JSONB        -- full per-item nutrient block
 );
 CREATE INDEX IF NOT EXISTS ix_nutri_menu_presc     ON nutrition_menu_items (prescription_id);
 CREATE INDEX IF NOT EXISTS ix_nutri_menu_presc_day ON nutrition_menu_items (prescription_id, day_number);
+-- Columns added after the table first shipped — safe/idempotent on existing DBs.
+ALTER TABLE nutrition_menu_items ADD COLUMN IF NOT EXISTS serving_qty  NUMERIC;
+ALTER TABLE nutrition_menu_items ADD COLUMN IF NOT EXISTS serving_unit TEXT;
+ALTER TABLE nutrition_menu_items ADD COLUMN IF NOT EXISTS instructions TEXT;
 
 CREATE TABLE IF NOT EXISTS nutrition_day_totals (
     id              BIGSERIAL PRIMARY KEY,

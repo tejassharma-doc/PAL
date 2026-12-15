@@ -28,6 +28,9 @@ export interface NutritionMenuItem {
   fat_g: number | null
   fibre_g: number | null
   sugar_g: number | null
+  serving_qty: number | null
+  serving_unit: string | null
+  instructions: string | null
 }
 
 export interface NutritionDayTotals {
