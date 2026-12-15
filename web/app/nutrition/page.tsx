@@ -50,6 +50,16 @@ function num(n?: number | null): string {
   return n == null ? '—' : n.toLocaleString('en-IN')
 }
 
+/** Split stored recipe instructions into display steps. Handles newline-separated
+ *  steps, inline "1. … 2. …" numbering, or a single paragraph. */
+function toSteps(instructions: string): string[] {
+  const byLine = instructions.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  if (byLine.length > 1) return byLine.map(s => s.replace(/^\s*\d+[.)]\s*/, '').trim())
+  const byNum = instructions.split(/\s*\d+[.)]\s+/).map(s => s.trim()).filter(Boolean)
+  if (byNum.length > 1) return byNum
+  return [instructions.trim()]
+}
+
 /** Group a day's items by feed time, preserving first-appearance order. */
 function groupBySlot(items: NutritionMenuItem[]): { code: string | null; items: NutritionMenuItem[] }[] {
   const order: string[] = []
@@ -70,7 +80,9 @@ export default function NutritionPage() {
   const [rx, setRx] = useState<NutritionPrescription | null>(null)
   const [tab, setTab] = useState<Tab>('meals')
   const [dayIdx, setDayIdx] = useState(0)
-  const [recipe, setRecipe] = useState<NutritionMenuItem | null>(null)
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const toggle = (k: string) =>
+    setOpen(prev => { const n = new Set(prev); n.has(k) ? n.delete(k) : n.add(k); return n })
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -185,38 +197,67 @@ export default function NutritionPage() {
                       {slots.map((grp, i) => {
                         const info = slotInfo(grp.code)
                         const kc = grp.items.reduce((a, x) => a + (x.energy_kcal || 0), 0)
+                        const anyOpen = grp.items.some((_, j) => open.has(`${dayIdx}-${i}-${j}`))
                         return (
-                          <article className="meal" key={i}>
+                          <article className={`meal${anyOpen ? ' open' : ''}`} key={i}>
                             <div className="mslot">
                               <span className="sico"><Icon name={info.icon} /></span>
                               <span>{t(info.label)}</span>
                               {kc > 0 ? <span className="kc">{Math.round(kc)} {t('kcal')}</span> : null}
                             </div>
-                            {grp.items.map((it, j) => (
-                              <div className="dish" key={j}>
-                                <b>{it.recipe_name || t('Dish')}</b>
-                                <span>
-                                  {[
-                                    it.servings ? `${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
-                                    it.protein_g != null ? `${num(it.protein_g)} ${t('g protein')}` : null,
-                                  ].filter(Boolean).join(', ')}
-                                </span>
-                                {it.instructions ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => setRecipe(it)}
-                                    style={{
-                                      display: 'inline-flex', alignItems: 'center', gap: '.35em',
-                                      marginTop: '.4em', padding: 0, background: 'none', border: 'none',
-                                      color: 'var(--accent, #157a4e)', font: 'inherit', fontWeight: 600,
-                                      cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: '2px',
-                                    }}
-                                  >
-                                    <Icon name="bowl" /> {t('How to make')}
-                                  </button>
-                                ) : null}
-                              </div>
-                            ))}
+                            {grp.items.map((it, j) => {
+                              const key = `${dayIdx}-${i}-${j}`
+                              const isOpen = open.has(key)
+                              const hasRecipe = !!(it.instructions && it.instructions.trim())
+                              const subline = [
+                                it.servings ? `${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
+                                it.protein_g != null ? `${num(it.protein_g)} ${t('g protein')}` : null,
+                              ].filter(Boolean).join(', ')
+                              const title = <b>{it.recipe_name || t('Dish')}</b>
+                              return (
+                                <div className="dish" key={j}>
+                                  {hasRecipe ? (
+                                    <button className="mbody" type="button" aria-expanded={isOpen} onClick={() => toggle(key)}>
+                                      {title}
+                                      {subline ? <span>{subline}</span> : null}
+                                      <span className="more2">
+                                        {isOpen ? t('Hide recipe') : t('How to make it')}
+                                        <Icon name="down" style={isOpen ? { transform: 'rotate(180deg)' } : undefined} />
+                                      </span>
+                                    </button>
+                                  ) : (
+                                    <>
+                                      {title}
+                                      {subline ? <span>{subline}</span> : null}
+                                    </>
+                                  )}
+                                  {hasRecipe && isOpen ? (
+                                    <div className="rwrap">
+                                      <div className="macro">
+                                        <div><b>{it.energy_kcal != null ? num(it.energy_kcal) : '—'}</b><span>{t('kcal')}</span></div>
+                                        <div><b>{it.protein_g != null ? `${num(it.protein_g)} g` : '—'}</b><span>{t('protein')}</span></div>
+                                        <div><b>{it.carb_g != null ? `${num(it.carb_g)} g` : '—'}</b><span>{t('carbs')}</span></div>
+                                        <div><b>{it.fat_g != null ? `${num(it.fat_g)} g` : '—'}</b><span>{t('fat')}</span></div>
+                                      </div>
+                                      {(it.serving_qty != null || it.serving_unit) ? (
+                                        <p className="rtime"><Icon name="bowl" /> {t('Serving')}: {num(it.serving_qty)}{it.serving_unit ? ` ${it.serving_unit}` : ''}</p>
+                                      ) : null}
+                                      <div className="rcols">
+                                        <div>
+                                          <h4>{t('How to make it')}</h4>
+                                          {(() => {
+                                            const steps = toSteps(it.instructions!)
+                                            return steps.length > 1
+                                              ? <ol className="rsteps">{steps.map((s, k) => <li key={k}><span>{s}</span></li>)}</ol>
+                                              : <p className="rsteptext">{steps[0]}</p>
+                                          })()}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              )
+                            })}
                           </article>
                         )
                       })}
@@ -342,48 +383,6 @@ export default function NutritionPage() {
               {t('Given by')} {rx.dietitian_name || t('your dietitian')} {t('on')} {fmtDate(rx.issued_at)}. {t("When it's updated, the new version replaces this one.")}
             </p>
           </>
-        )}
-
-        {/* Recipe "how to make" sheet */}
-        {recipe && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            onClick={() => setRecipe(null)}
-            style={{
-              position: 'fixed', inset: 0, zIndex: 1000, background: 'rgba(0,0,0,.45)',
-              display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-            }}
-          >
-            <div
-              onClick={e => e.stopPropagation()}
-              style={{
-                background: 'var(--card, #fff)', color: 'inherit', width: '100%', maxWidth: 560,
-                maxHeight: '85vh', overflowY: 'auto', borderRadius: '18px 18px 0 0',
-                padding: '1.25em 1.25em 2em', boxShadow: '0 -8px 40px rgba(0,0,0,.25)',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1em' }}>
-                <div>
-                  <span className="tag ok"><Icon name="bowl" /> {t('How to make')}</span>
-                  <h2 className="s" style={{ marginTop: '.4em' }}>{recipe.recipe_name || t('Dish')}</h2>
-                </div>
-                <button className="btn sec" type="button" onClick={() => setRecipe(null)} aria-label={t('Close')}>
-                  <Icon name="x" />
-                </button>
-              </div>
-              <p className="muted small" style={{ marginTop: '.2em' }}>
-                {[
-                  recipe.serving_qty != null ? `${num(recipe.serving_qty)}${recipe.serving_unit ? ' ' + recipe.serving_unit : ''}` : null,
-                  recipe.energy_kcal != null ? `${num(recipe.energy_kcal)} ${t('kcal')}` : null,
-                  recipe.protein_g != null ? `${num(recipe.protein_g)} ${t('g protein')}` : null,
-                ].filter(Boolean).join(' · ')}
-              </p>
-              <div style={{ marginTop: '.9em', whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
-                {recipe.instructions || t('No recipe steps were provided for this dish.')}
-              </div>
-            </div>
-          </div>
         )}
       </div>
     </AppShell>

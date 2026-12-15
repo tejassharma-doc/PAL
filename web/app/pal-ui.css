@@ -580,6 +580,23 @@
 .palui .dish b { display: block; font-size: 1.1em; line-height: 1.3; }
 .palui .dish span { display: block; color: var(--ink-3); font-size: .9em; }
 .palui .dish + .dish { margin-top: .45em; padding-top: .45em; border-top: 1px dashed var(--line-2); }
+/* Inline "how to make" recipe expansion (ported from pal-app.html S.nutrition) */
+.palui .mbody { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 0; cursor: pointer; }
+.palui .more2 { display: inline-flex; align-items: center; gap: .3em; margin-top: .5em; font-size: .88em; font-weight: 600; color: var(--jade-deep); }
+.palui .more2 .ico { width: 1em !important; height: 1em !important; }
+.palui .meal.open { grid-column: 1/-1; border-color: var(--jade-deep); }
+.palui .rwrap { border-top: 1px solid var(--line); padding-top: .9em; margin-top: .6em; display: grid; gap: 1em; }
+.palui .macro { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .4em; }
+.palui .macro div { background: var(--soft); border-radius: .8em; padding: .55em .3em; text-align: center; }
+.palui .macro b { display: block; font-size: 1.1em; }
+.palui .macro span { font-size: .78em; color: var(--ink-3); }
+.palui .rtime { display: flex; align-items: center; gap: .4em; font-size: .9em; color: var(--ink-2); margin: 0; }
+.palui .rtime .ico { width: 1.1em; }
+.palui .rcols h4 { font-size: .95em; font-weight: 600; color: var(--jade-deep); margin-bottom: .4em; }
+.palui .rsteps { list-style: none; counter-reset: st; display: grid; gap: .6em; padding: 0; margin: 0; }
+.palui .rsteps li { counter-increment: st; display: grid; grid-template-columns: 1.9em minmax(0,1fr); gap: .6em; line-height: 1.5; }
+.palui .rsteps li::before { content: counter(st); width: 1.9em; height: 1.9em; border-radius: 50%; background: var(--jade-tint); color: var(--jade-deep); font-weight: 700; display: grid; place-items: center; font-size: .9em; }
+.palui .rsteptext { line-height: 1.6; white-space: pre-wrap; }
 .palui .daytot { display: flex; gap: .5em; align-items: center; margin-top: 1em; color: var(--ink-2); font-size: .92em; }
 .palui .daytot .ico { color: var(--jade-deep); }
 .palui .safety { background: var(--amber-tint); border: 1.5px solid var(--amber); border-radius: 1.1em; padding: 1em 1.1em; margin-top: 1em; }
