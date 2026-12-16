@@ -60,6 +60,20 @@ function toSteps(instructions: string): string[] {
   return [instructions.trim()]
 }
 
+/** Render one ingredientsPerServing entry (string, or an object) as text. */
+function ingredientText(x: string | Record<string, unknown>): string {
+  if (typeof x === 'string') return x
+  if (x && typeof x === 'object') {
+    const name = (x.name ?? x.text ?? x.label ?? x.item ?? x.ingredient) as string | undefined
+    const qty = (x.quantity ?? x.qty ?? x.amount ?? x.perServing) as string | number | undefined
+    const unit = (x.unit ?? x.units) as string | undefined
+    const parts = [qty != null ? String(qty) : null, unit || null, name || null].filter(Boolean)
+    if (parts.length) return parts.join(' ')
+    try { return JSON.stringify(x) } catch { return String(x) }
+  }
+  return String(x)
+}
+
 /** Group a day's items by feed time, preserving first-appearance order. */
 function groupBySlot(items: NutritionMenuItem[]): { code: string | null; items: NutritionMenuItem[] }[] {
   const order: string[] = []
@@ -208,7 +222,8 @@ export default function NutritionPage() {
                             {grp.items.map((it, j) => {
                               const key = `${dayIdx}-${i}-${j}`
                               const isOpen = open.has(key)
-                              const hasRecipe = !!(it.instructions && it.instructions.trim())
+                              const hasIngredients = Array.isArray(it.ingredients) && it.ingredients.length > 0
+                              const hasRecipe = !!(it.instructions && it.instructions.trim()) || hasIngredients
                               const subline = [
                                 it.servings ? `${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
                                 it.protein_g != null ? `${num(it.protein_g)} ${t('g protein')}` : null,
@@ -221,7 +236,7 @@ export default function NutritionPage() {
                                       {title}
                                       {subline ? <span>{subline}</span> : null}
                                       <span className="more2">
-                                        {isOpen ? t('Hide recipe') : t('How to make it')}
+                                        {isOpen ? t('Hide recipe') : hasIngredients ? t('Ingredients and how to make it') : t('How to make it')}
                                         <Icon name="down" style={isOpen ? { transform: 'rotate(180deg)' } : undefined} />
                                       </span>
                                     </button>
@@ -246,16 +261,26 @@ export default function NutritionPage() {
                                           it.servings != null ? `${t('Makes')} ${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
                                         ].filter(Boolean).join('. ') || t('Makes 1 serving')}.
                                       </p>
-                                      <div className="rcols">
-                                        <div>
-                                          <h4>{t('How to make it')}</h4>
-                                          {(() => {
-                                            const steps = toSteps(it.instructions!)
-                                            return steps.length > 1
-                                              ? <ol className="rsteps">{steps.map((s, k) => <li key={k}><span>{s}</span></li>)}</ol>
-                                              : <p className="rsteptext">{steps[0]}</p>
-                                          })()}
-                                        </div>
+                                      <div className={`rcols${hasIngredients && it.instructions ? ' two' : ''}`}>
+                                        {hasIngredients ? (
+                                          <div>
+                                            <h4>{t('Ingredients')}</h4>
+                                            <ul className="ing">
+                                              {it.ingredients!.map((ing, k) => <li key={k}>{ingredientText(ing)}</li>)}
+                                            </ul>
+                                          </div>
+                                        ) : null}
+                                        {it.instructions && it.instructions.trim() ? (
+                                          <div>
+                                            <h4>{t('How to make it')}</h4>
+                                            {(() => {
+                                              const steps = toSteps(it.instructions)
+                                              return steps.length > 1
+                                                ? <ol className="rsteps">{steps.map((s, k) => <li key={k}><span>{s}</span></li>)}</ol>
+                                                : <p className="rsteptext">{steps[0]}</p>
+                                            })()}
+                                          </div>
+                                        ) : null}
                                       </div>
                                     </div>
                                   ) : null}

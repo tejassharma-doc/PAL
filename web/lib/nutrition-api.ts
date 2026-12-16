@@ -31,6 +31,7 @@ export interface NutritionMenuItem {
   serving_qty: number | null
   serving_unit: string | null
   instructions: string | null
+  ingredients: Array<string | Record<string, unknown>> | null
 }
 
 export interface NutritionDayTotals {

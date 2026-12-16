@@ -65,6 +65,21 @@ async def lifespan(app: FastAPI):
 
 settings = get_settings()
 
+# --- Silence uvicorn access logs for health-check probes (/health, /healthz) ---
+class _HealthLogFilter(logging.Filter):
+    """Drop uvicorn access-log lines for container/LB health checks."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if args and len(args) >= 3:
+            path = str(args[2]).split("?", 1)[0].rstrip("/")
+            return not (path.endswith("/health") or path.endswith("/healthz"))
+        return "/health" not in record.getMessage()
+
+
+logging.getLogger("uvicorn.access").addFilter(_HealthLogFilter())
+# -----------------------------------------------------------------------------
+
 app = FastAPI(
     title="PAL API",
     description="Patient-owned health record + Universal Health Search",

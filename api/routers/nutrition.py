@@ -97,7 +97,7 @@ async def get_patient_nutrition(
     menu_rows = await _rows(
         "SELECT day_number, day_label, feed_time, recipe_id, recipe_name, servings, "
         "energy_kcal, protein_g, carb_g, fat_g, fibre_g, sugar_g, "
-        "serving_qty, serving_unit, instructions "
+        "serving_qty, serving_unit, instructions, ingredients "
         "FROM nutrition_menu_items WHERE prescription_id = :pid "
         "ORDER BY day_number, id"
     )
@@ -156,6 +156,7 @@ async def get_patient_nutrition(
             "serving_qty": _num(r["serving_qty"]),
             "serving_unit": r["serving_unit"],
             "instructions": r["instructions"],
+            "ingredients": _jsonb(r["ingredients"]),
         })
 
     return {
