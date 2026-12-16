@@ -94,11 +94,19 @@ async def get_patient_nutrition(
     async def _rows(sql: str):
         return (await db.execute(text(sql), {"pid": pid})).mappings().all()
 
+    # `ingredients` was added after the table first shipped; tolerate DBs where the
+    # migration hasn't run yet so a missing column never blanks the whole plan.
+    has_ingredients_col = (await db.execute(text(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_name = 'nutrition_menu_items' AND column_name = 'ingredients' LIMIT 1"
+    ))).first() is not None
+
     menu_rows = await _rows(
         "SELECT day_number, day_label, feed_time, recipe_id, recipe_name, servings, "
         "energy_kcal, protein_g, carb_g, fat_g, fibre_g, sugar_g, "
-        "serving_qty, serving_unit, instructions, ingredients "
-        "FROM nutrition_menu_items WHERE prescription_id = :pid "
+        "serving_qty, serving_unit, instructions"
+        + (", ingredients " if has_ingredients_col else " ")
+        + "FROM nutrition_menu_items WHERE prescription_id = :pid "
         "ORDER BY day_number, id"
     )
     daytotal_rows = await _rows(
@@ -156,7 +164,7 @@ async def get_patient_nutrition(
             "serving_qty": _num(r["serving_qty"]),
             "serving_unit": r["serving_unit"],
             "instructions": r["instructions"],
-            "ingredients": _jsonb(r["ingredients"]),
+            "ingredients": _jsonb(r["ingredients"]) if has_ingredients_col else None,
         })
 
     return {
