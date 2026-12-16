@@ -31,7 +31,8 @@ export interface NutritionMenuItem {
   serving_qty: number | null
   serving_unit: string | null
   instructions: string | null
-  ingredients: Array<string | Record<string, unknown>> | null
+  // iNutriMon's `ingredientsPerServing`: usually a "A; B; C" string, sometimes an array.
+  ingredients: string | Array<string | Record<string, unknown>> | null
 }
 
 export interface NutritionDayTotals {

@@ -60,18 +60,31 @@ function toSteps(instructions: string): string[] {
   return [instructions.trim()]
 }
 
-/** Render one ingredientsPerServing entry (string, or an object) as text. */
+/** Render one ingredient object as text (used only if the feed sends objects). */
 function ingredientText(x: string | Record<string, unknown>): string {
   if (typeof x === 'string') return x
   if (x && typeof x === 'object') {
     const name = (x.name ?? x.text ?? x.label ?? x.item ?? x.ingredient) as string | undefined
     const qty = (x.quantity ?? x.qty ?? x.amount ?? x.perServing) as string | number | undefined
     const unit = (x.unit ?? x.units) as string | undefined
-    const parts = [qty != null ? String(qty) : null, unit || null, name || null].filter(Boolean)
+    const parts = [name || null, qty != null ? `- ${qty}` : null, unit || null].filter(Boolean)
     if (parts.length) return parts.join(' ')
     try { return JSON.stringify(x) } catch { return String(x) }
   }
   return String(x)
+}
+
+/** Normalize iNutriMon's `ingredientsPerServing` into a list of bullet strings.
+ *  It's usually a "A - 1 g; B - 2 g; C - 3 g" string; may also be an array. */
+function toIngredients(raw: NutritionMenuItem['ingredients']): string[] {
+  if (!raw) return []
+  if (typeof raw === 'string') {
+    return raw.split(/\s*;\s*|\r?\n/).map(s => s.trim()).filter(Boolean)
+  }
+  if (Array.isArray(raw)) {
+    return raw.map(ingredientText).map(s => s.trim()).filter(Boolean)
+  }
+  return []
 }
 
 /** Group a day's items by feed time, preserving first-appearance order. */
@@ -222,7 +235,8 @@ export default function NutritionPage() {
                             {grp.items.map((it, j) => {
                               const key = `${dayIdx}-${i}-${j}`
                               const isOpen = open.has(key)
-                              const hasIngredients = Array.isArray(it.ingredients) && it.ingredients.length > 0
+                              const ingList = toIngredients(it.ingredients)
+                              const hasIngredients = ingList.length > 0
                               const hasRecipe = !!(it.instructions && it.instructions.trim()) || hasIngredients
                               const subline = [
                                 it.servings ? `${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
@@ -266,7 +280,7 @@ export default function NutritionPage() {
                                           <div>
                                             <h4>{t('Ingredients')}</h4>
                                             <ul className="ing">
-                                              {it.ingredients!.map((ing, k) => <li key={k}>{ingredientText(ing)}</li>)}
+                                              {ingList.map((ing, k) => <li key={k}>{ing}</li>)}
                                             </ul>
                                           </div>
                                         ) : null}
