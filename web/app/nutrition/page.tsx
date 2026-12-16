@@ -127,6 +127,17 @@ export default function NutritionPage() {
   const day: NutritionDay | undefined = days[dayIdx]
   const slots = useMemo(() => (day ? groupBySlot(day.items) : []), [day])
 
+  // Index of the day whose label matches today's weekday (Mon, Tue, …), or -1.
+  const todayIdx = useMemo(() => {
+    const short = new Date().toLocaleDateString('en-US', { weekday: 'short' }).toLowerCase()
+    return days.findIndex(d => (d.day_label || '').trim().slice(0, 3).toLowerCase() === short)
+  }, [days])
+
+  // When the plan loads, open on today's tab (without overriding later manual picks).
+  useEffect(() => {
+    if (todayIdx >= 0) setDayIdx(todayIdx)
+  }, [todayIdx])
+
   // How-to guidance split by kind.
   const eat = (rx?.guidance ?? []).filter(g => (g.kind || '').toUpperCase() === 'EAT')
   const avoid = (rx?.guidance ?? []).filter(g => (g.kind || '').toUpperCase() === 'AVOID')
@@ -213,8 +224,9 @@ export default function NutritionPage() {
                   <>
                     <div className="dayrow" role="tablist" aria-label="Day">
                       {days.map((d, i) => (
-                        <button key={i} role="tab" aria-selected={i === dayIdx} onClick={() => setDayIdx(i)}>
-                          <small>{d.day_label ? d.day_label.slice(0, 3) : t('Day')}</small>
+                        <button key={i} role="tab" aria-selected={i === dayIdx}
+                          className={i === todayIdx ? 'is-today' : undefined} onClick={() => setDayIdx(i)}>
+                          <small>{i === todayIdx ? t('Today') : d.day_label ? d.day_label.slice(0, 3) : t('Day')}</small>
                           <b>{d.day_number ?? i + 1}</b>
                         </button>
                       ))}
