@@ -163,6 +163,63 @@ def _strip_doctor_prefix(name: str) -> str:
     return name.strip()
 
 
+# ── Diet-plan generation (DocEHR) ────────────────────────────────────────────
+# PAL assembles the generate_diet_plan arguments from its own DB — the patient's
+# demographics and the daily calorie/macro targets their dietitian prescribed —
+# and forwards them to the DocEHR MCP. The small model only passes patient_id, so
+# it can't get the nine numeric/enum args wrong. DocEHR's own schema for this tool
+# is hidden (see _fetch_external_tools) so only the simplified PAL schema is shown.
+DIET_PLAN_TOOL = "generate_diet_plan"
+
+
+def _norm(s: Optional[str]) -> str:
+    return (s or "").strip().lower()
+
+
+def _map_diet_goal(goal_label: Optional[str], goal_summary: Optional[str] = "") -> str:
+    """Map PAL's free-text nutrition goal to DocEHR's goal enum."""
+    text = f"{_norm(goal_label)} {_norm(goal_summary)}"
+    if any(w in text for w in ("loss", "lose", "reduce", "reduc", "slim")):
+        return "weight_loss"
+    if any(w in text for w in ("gain", "muscle", "bulk")):
+        return "weight_gain"
+    return "maintenance"
+
+
+def _map_diet_pref(diet_pattern: Optional[str]) -> str:
+    """Map PAL's diet pattern to DocEHR's dietary_preference enum."""
+    t = _norm(diet_pattern)
+    if "vegan" in t:
+        return "VEGAN"
+    if "non" in t:            # "non-vegetarian", "non veg"
+        return "NON_VEGETARIAN"
+    if "egg" in t:
+        return "EGGETARIAN"
+    if "veg" in t:
+        return "VEGETARIAN"
+    return "VEGETARIAN"
+
+
+def _age_from_dob(dob: Any) -> Optional[int]:
+    """Best-effort age in whole years from a date / datetime / ISO string."""
+    from datetime import date, datetime as _dt
+    if not dob:
+        return None
+    try:
+        if isinstance(dob, str):
+            d = _dt.fromisoformat(dob[:10]).date()
+        elif isinstance(dob, _dt):
+            d = dob.date()
+        elif isinstance(dob, date):
+            d = dob
+        else:
+            return None
+        today = date.today()
+        return today.year - d.year - ((today.month, today.day) < (d.month, d.day))
+    except Exception:  # noqa: BLE001
+        return None
+
+
 class FastMCPClient:
     """Bridge client connecting to FastMCP, DocEHR, bioRxiv, and PubMed MCP servers"""
 
@@ -219,6 +276,12 @@ class FastMCPClient:
                 result = await self._call_fastmcp_tool(tool_name, arguments, mcp_token)
                 logger.info(f"FastMCP: Got response from {tool_name}")
                 return result
+
+            # Diet-plan generation: PAL gathers demographics + prescribed targets
+            # from its own DB and forwards to DocEHR (patient must have a plan).
+            elif tool_name == DIET_PLAN_TOOL:
+                logger.info("Diet-plan: orchestrating generate_diet_plan from PAL data")
+                return await self._orchestrate_diet_plan(arguments, db, mcp_token)
 
             # Knowledge retrieval (embedding RAG over the PubMed corpus)
             elif tool_name == "search_medical_literature":
@@ -278,6 +341,145 @@ class FastMCPClient:
             if isinstance(result, dict) and "content" in result:
                 return result["content"]
             return result
+
+    async def _orchestrate_diet_plan(
+        self, arguments: Dict[str, Any], db: AsyncSession, mcp_token: Optional[str]
+    ) -> Any:
+        """Build a generate_diet_plan request from PAL's own records, then forward
+        it to DocEHR. The patient must already have a dietitian nutrition plan so
+        the daily calorie/macro targets exist — otherwise we decline (per product
+        decision) and ask them to consult a dietitian first, rather than inventing
+        targets. The agent only needs to pass patient_id."""
+        patient_id = arguments.get("patient_id")
+        if not patient_id:
+            return {"error": "patient_id is required to generate a diet plan"}
+
+        # 1) Existing dietitian plan → daily targets, anthropometry, goal, pattern.
+        try:
+            plan = await self._call_fastmcp_tool(
+                "get_nutrition_plan", {"patient_id": patient_id}, mcp_token
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.error("generate_diet_plan: get_nutrition_plan failed: %s", exc)
+            return {"error": f"Could not read the patient's nutrition plan: {exc}"}
+
+        if not isinstance(plan, dict) or not plan.get("has_plan"):
+            return {
+                "generated": False,
+                "reason": "no_nutrition_plan",
+                "message": (
+                    "The patient has no nutrition plan on file, so there are no prescribed "
+                    "daily calorie/protein/carb targets to build a diet plan from. Tell the "
+                    "patient they need to consult a dietitian first — a new diet plan can only "
+                    "be generated once their targets are recorded. Do NOT invent a plan."
+                ),
+            }
+
+        targets = plan.get("daily_targets") or {}
+        anthro = plan.get("anthropometry") or {}
+        kcal = targets.get("energy_kcal_max") or targets.get("energy_kcal_min")
+        protein_g = targets.get("protein_g")
+        carb_g = targets.get("carb_g")
+        fat_g = targets.get("fat_g")
+
+        # A plan row with no macro targets is as good as no plan for this purpose.
+        if not any(v is not None for v in (kcal, protein_g, carb_g)):
+            return {
+                "generated": False,
+                "reason": "no_targets",
+                "message": (
+                    "The patient's nutrition plan has no calorie or macro targets set, so a "
+                    "diet plan can't be generated from it. Tell the patient to consult a "
+                    "dietitian so their daily targets are recorded first. Do NOT invent a plan."
+                ),
+            }
+
+        # 2) Demographics (age from DOB, gender) — best-effort, non-fatal.
+        age: Optional[int] = None
+        gender: Optional[str] = None
+        try:
+            info = await self._call_fastmcp_tool(
+                "get_patient_info", {"patient_id": patient_id}, mcp_token
+            )
+            if isinstance(info, dict):
+                age = _age_from_dob(info.get("date_of_birth")) or info.get("age")
+                gender = _norm(info.get("gender")) or None
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("generate_diet_plan: get_patient_info failed, continuing: %s", exc)
+
+        # 3) meals/day — from the stored plan unless the caller overrides it.
+        meals_per_day = arguments.get("meals_per_day")
+        if not meals_per_day:
+            mp_days = plan.get("meal_plan_days") or []
+            first_meals = mp_days[0].get("meals") if mp_days else None
+            meals_per_day = len(first_meals) if first_meals else 5
+
+        goal_obj = plan.get("goal") or {}
+        built = {
+            "age": age,
+            "gender": gender or "unspecified",
+            "height_cm": anthro.get("height_cm"),
+            "weight_kg": anthro.get("weight_kg"),
+            "activity_level": arguments.get("activity_level") or "moderately_active",
+            "goal": _map_diet_goal(goal_obj.get("label"), goal_obj.get("summary")),
+            "dietary_preference": _map_diet_pref(plan.get("diet_pattern")),
+            "meals_per_day": int(meals_per_day) if meals_per_day else 5,
+            "duration_days": int(arguments.get("duration_days") or 7),
+            # Prescribed daily targets from the dietitian consultation (PAL DB) —
+            # forwarded so DocEHR builds the plan around the prescribed numbers.
+            "target_calories": kcal,
+            "target_protein_g": protein_g,
+            "target_carb_g": carb_g,
+            "target_fat_g": fat_g,
+        }
+        # Drop empty values so DocEHR gets a clean payload.
+        built = {k: v for k, v in built.items() if v is not None}
+
+        logger.info("generate_diet_plan: forwarding to DocEHR with %s", built)
+        return await self._call_external_mcp_tool(DIET_PLAN_TOOL, built, db)
+
+    def _diet_plan_tool_schema(self) -> List[Dict[str, Any]]:
+        """PAL-side schema for generate_diet_plan: the model only passes patient_id
+        (and optional overrides); PAL fills the rest from the patient's records."""
+        return [{
+            "type": "function",
+            "function": {
+                "name": DIET_PLAN_TOOL,
+                "description": (
+                    "Generate a NEW personalised diet/meal plan for the patient via the "
+                    "dietitian system (DocEHR). Call this ONLY when the patient explicitly asks "
+                    "to make, create or generate a new diet plan — for questions about their "
+                    "EXISTING plan use get_nutrition_plan instead. PAL automatically fills in "
+                    "the patient's age, gender, height, weight, goal, dietary preference and "
+                    "their prescribed daily calorie/protein/carb targets from their records, so "
+                    "you normally only need to pass patient_id. The patient must already have a "
+                    "dietitian nutrition plan on file; if not, this returns a message telling "
+                    "you to ask them to consult a dietitian first — relay that, never invent a plan."
+                ),
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "patient_id": {
+                            "type": "string",
+                            "description": "PAL internal patient UUID (current logged-in user)",
+                        },
+                        "duration_days": {
+                            "type": "integer",
+                            "description": "Days the plan should cover (default 7). Only set if the user asks for a specific length.",
+                        },
+                        "meals_per_day": {
+                            "type": "integer",
+                            "description": "Meals per day (default: taken from the patient's existing plan). Only set if the user asks.",
+                        },
+                        "activity_level": {
+                            "type": "string",
+                            "description": "Optional activity override: sedentary, lightly_active, moderately_active, or very_active. Defaults to moderately_active.",
+                        },
+                    },
+                    "required": ["patient_id"],
+                },
+            },
+        }]
 
     async def _translate_external_params(self, tool_name: str, arguments: Dict[str, Any], db: AsyncSession) -> Dict[str, Any]:
         """
@@ -550,6 +752,13 @@ class FastMCPClient:
                 openai_tools = []
                 for tool in tools:
                     tool_name = tool.get("name")
+
+                    # generate_diet_plan is offered to Gemma through PAL's own
+                    # simplified, DB-backed schema (see _diet_plan_tool_schema), so
+                    # skip DocEHR's raw nine-argument version to avoid a duplicate.
+                    if tool_name == DIET_PLAN_TOOL:
+                        logger.info("MCP-DocEHR: Hiding raw %s (PAL provides a DB-backed schema)", tool_name)
+                        continue
 
                     # Modify parameter schema for appointment tools to use doctor/clinic NAMES
                     if tool_name == "get_appointment_slots":
@@ -1102,9 +1311,13 @@ class FastMCPClient:
             else []
         )
 
+        # Diet-plan generation — offered whenever DocEHR is reachable (PAL builds
+        # the arguments from the patient's records and forwards to DocEHR).
+        diet_plan_tools = self._diet_plan_tool_schema() if self.external_mcp_enabled else []
+
         # Combine all tools
-        all_tools = fastmcp_tools + external_tools + biorxiv_tools + pubmed_tools + knowledge_tools
-        logger.info(f"Total tools available: {len(all_tools)} (FastMCP: {len(fastmcp_tools)}, DocEHR: {len(external_tools)}, bioRxiv: {len(biorxiv_tools)}, PubMed: {len(pubmed_tools)}, Knowledge: {len(knowledge_tools)})")
+        all_tools = fastmcp_tools + external_tools + biorxiv_tools + pubmed_tools + knowledge_tools + diet_plan_tools
+        logger.info(f"Total tools available: {len(all_tools)} (FastMCP: {len(fastmcp_tools)}, DocEHR: {len(external_tools)}, bioRxiv: {len(biorxiv_tools)}, PubMed: {len(pubmed_tools)}, Knowledge: {len(knowledge_tools)}, DietPlan: {len(diet_plan_tools)})")
 
         return all_tools
 
