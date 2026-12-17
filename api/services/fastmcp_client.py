@@ -436,7 +436,26 @@ class FastMCPClient:
         built = {k: v for k, v in built.items() if v is not None}
 
         logger.info("generate_diet_plan: forwarding to DocEHR with %s", built)
-        return await self._call_external_mcp_tool(DIET_PLAN_TOOL, built, db)
+        try:
+            result = await self._call_external_mcp_tool(DIET_PLAN_TOOL, built, db)
+        except Exception as exc:  # noqa: BLE001
+            # A DocEHR-side failure (tool missing, schema/enum rejection, auth,
+            # timeout) is a TECHNICAL error — the patient's plan and targets are
+            # fine, so the agent must NOT tell them to consult a dietitian here.
+            logger.error("generate_diet_plan: DocEHR call failed: %s", exc, exc_info=True)
+            return {
+                "generated": False,
+                "reason": "generation_failed",
+                "docehr_error": str(exc),
+                "sent_arguments": built,
+                "message": (
+                    "A technical problem with the diet-plan system stopped the plan from being "
+                    "generated. Apologise to the patient and ask them to try again in a little "
+                    "while. Do NOT tell them to consult a dietitian — their nutrition plan and "
+                    "targets are already on file and are fine."
+                ),
+            }
+        return result
 
     def _diet_plan_tool_schema(self) -> List[Dict[str, Any]]:
         """PAL-side schema for generate_diet_plan: the model only passes patient_id
