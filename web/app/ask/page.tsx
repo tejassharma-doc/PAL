@@ -15,6 +15,7 @@ import { PalVoice } from '@/components/PalEmblem'
 import Markdown, { CopyAnswerButton } from '@/components/Markdown'
 import { askHermes, askHermesStream, askHermesVoice } from '@/lib/hermes-api'
 import { listConversations, getConversationTurns, type ConversationSummary } from '@/lib/api'
+import { takePendingVoice } from '@/lib/pending-voice'
 import { useUiT } from '@/lib/ui-i18n'
 
 type Msg = { id: string; role: 'user' | 'assistant'; text: string; thinking?: boolean; secondLook?: boolean; error?: boolean }
@@ -46,6 +47,11 @@ function AskInner() {
     void listConversations().then(setThreads).catch(() => {})
     const q = sp?.get('q')
     if (q && !started.current) { started.current = true; void ask(q) }
+    // A voice clip recorded on the Home search box, handed off for transcription.
+    if (sp?.get('voice') === '1' && !started.current) {
+      const blob = takePendingVoice()
+      if (blob) { started.current = true; void sendVoice(blob) }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router])
 

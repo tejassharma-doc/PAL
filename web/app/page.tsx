@@ -7,10 +7,11 @@
  * Greeting, "needs attention" (due dose + abnormal reading), latest readings,
  * next visit, add-report and family cards — all wired to real data.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { Icon } from '@/components/ui/Icon'
+import { setPendingVoice } from '@/lib/pending-voice'
 import VoiceCall from '@/components/VoiceCall'
 import { Reading, readingFromFact } from '@/components/ui/Reading'
 import { useUiT } from '@/lib/ui-i18n'
@@ -46,6 +47,11 @@ export default function HomePage() {
   const [familyPlan, setFamilyPlan] = useState(typeof window !== 'undefined' && localStorage.getItem('pal_plan') === 'family')
   const [busyDose, setBusyDose] = useState(false)
   const [calling, setCalling] = useState(false)
+
+  const [recording, setRecording] = useState(false)
+  const [voiceErr, setVoiceErr] = useState('')
+  const mediaRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -104,6 +110,36 @@ export default function HomePage() {
     finally { setBusyDose(false) }
   }
 
+  // ── Voice ask: record here (so the mic prompt fires in the tap gesture), then
+  // hand the clip to /ask which transcribes and answers it inline — same flow.
+  async function startRecording() {
+    if (recording) return
+    setVoiceErr('')
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setVoiceErr(t('Voice recording isn’t supported on this device/browser.')); return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mr = new MediaRecorder(stream)
+      chunksRef.current = []
+      mr.ondataavailable = e => { if (e.data.size) chunksRef.current.push(e.data) }
+      mr.onstop = () => {
+        stream.getTracks().forEach(tr => tr.stop())
+        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' })
+        if (blob.size > 0) { setPendingVoice(blob); router.push('/ask?voice=1') }
+      }
+      mediaRef.current = mr
+      mr.start()
+      setRecording(true)
+    } catch {
+      setVoiceErr(t('Microphone permission was denied. Allow mic access to ask by voice.'))
+    }
+  }
+  function stopRecording() {
+    if (mediaRef.current && recording) { mediaRef.current.stop(); setRecording(false) }
+  }
+  function toggleRecord() { if (recording) stopRecording(); else void startRecording() }
+
   if (!ready) return <AppShell active="home" title="Home"><div className="page"><p className="muted">Loading…</p></div></AppShell>
 
   return (
@@ -113,10 +149,12 @@ export default function HomePage() {
         <p className="lede">{due ? t('One medicine is due now.') : t('Everything is up to date.')} {t('Ask about your health, check your medicines and visits, and keep your records in one place.')}</p>
 
         <div className="askbox" role="search">
-          <button className="attach" aria-label="Add a report" onClick={() => router.push('/upload')}><Icon name="cam" /></button>
-          <input aria-label="Ask PAL" placeholder={t('Ask about your health, in any language')} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') goAsk() }} />
-          <button className="mic" aria-label="Ask" onClick={() => goAsk()}><Icon name="ask" /></button>
+          <button className="attach" aria-label="Add a report" onClick={() => router.push('/upload')} disabled={recording}><Icon name="cam" /></button>
+          <input aria-label="Ask PAL" placeholder={recording ? t('Listening… tap the mic to stop') : t('Ask about your health, in any language')} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') goAsk() }} disabled={recording} />
+          <button className="mic" aria-label="Ask" onClick={() => goAsk()} disabled={recording}><Icon name="ask" /></button>
+          <button className="mic" aria-label={recording ? t('Stop recording') : t('Ask by voice')} onClick={toggleRecord} style={recording ? { background: 'var(--rose-deep)' } : undefined}><Icon name={recording ? 'x' : 'mic'} /></button>
         </div>
+        {voiceErr && <p className="lede" style={{ color: 'var(--rose-deep)' }}>{voiceErr}</p>}
         <div className="suggest">
           <button onClick={() => goAsk(t('Is my cholesterol okay?'))}>{t('Is my cholesterol okay?')}</button>
           <button onClick={() => goAsk(t('Do my medicines interact?'))}>{t('Do my medicines interact?')}</button>
