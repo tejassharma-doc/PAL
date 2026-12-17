@@ -425,12 +425,14 @@ class FastMCPClient:
             "dietary_preference": _map_diet_pref(plan.get("diet_pattern")),
             "meals_per_day": int(meals_per_day) if meals_per_day else 5,
             "duration_days": int(arguments.get("duration_days") or 7),
-            # Prescribed daily targets from the dietitian consultation (PAL DB) —
-            # forwarded so DocEHR builds the plan around the prescribed numbers.
-            "target_calories": kcal,
-            "target_protein_g": protein_g,
-            "target_carb_g": carb_g,
-            "target_fat_g": fat_g,
+            # Prescribed daily targets from the dietitian consultation (PAL DB),
+            # under DocEHR's generate_diet_plan field names (calories/protein/carbs/
+            # fat, all in grams except calories in kcal). Omitting any lets DocEHR
+            # auto-derive it, so we only send the ones we actually have.
+            "calories": float(kcal) if kcal is not None else None,
+            "protein": float(protein_g) if protein_g is not None else None,
+            "carbs": float(carb_g) if carb_g is not None else None,
+            "fat": float(fat_g) if fat_g is not None else None,
         }
         # Drop empty values so DocEHR gets a clean payload.
         built = {k: v for k, v in built.items() if v is not None}
