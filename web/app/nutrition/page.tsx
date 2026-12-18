@@ -14,6 +14,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import {
   getPatientNutrition,
+  generateNutritionMenu,
   type NutritionPrescription,
   type NutritionDay,
   type NutritionMenuItem,
@@ -108,8 +109,22 @@ export default function NutritionPage() {
   const [tab, setTab] = useState<Tab>('meals')
   const [dayIdx, setDayIdx] = useState(0)
   const [open, setOpen] = useState<Set<string>>(new Set())
+  const [generating, setGenerating] = useState(false)
+  const [generateError, setGenerateError] = useState('')
   const toggle = (k: string) =>
     setOpen(prev => { const n = new Set(prev); n.has(k) ? n.delete(k) : n.add(k); return n })
+
+  async function handleGenerateMenu() {
+    setGenerating(true)
+    setGenerateError('')
+    const result = await generateNutritionMenu()
+    if (result.ok) {
+      setRx(result.data.has_plan && result.data.prescription ? result.data.prescription : null)
+    } else {
+      setGenerateError(result.error)
+    }
+    setGenerating(false)
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -219,7 +234,20 @@ export default function NutritionPage() {
             {tab === 'meals' && (
               <div>
                 {days.length === 0 ? (
-                  <p className="muted" style={{ marginTop: '1em' }}>{t('No daily menu in this plan yet.')}</p>
+                  <article className="card" style={{ marginTop: '1.2em' }}>
+                    <p className="muted">{t('No daily menu in this plan yet.')}</p>
+                    {generateError && (
+                      <div className="alertcard" style={{ margin: '.6em 0' }}>
+                        <Icon name="alert" />
+                        <span className="muted small">{generateError}</span>
+                      </div>
+                    )}
+                    <div className="row" style={{ marginTop: '.8em' }}>
+                      <button className="btn pri" disabled={generating} onClick={handleGenerateMenu}>
+                        <Icon name="bowl" /> {generating ? t('Generating…') : t('Generate daily menu')}
+                      </button>
+                    </div>
+                  </article>
                 ) : (
                   <>
                     <div className="dayrow" role="tablist" aria-label="Day">

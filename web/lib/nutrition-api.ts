@@ -107,3 +107,23 @@ export async function getPatientNutrition(pid?: string): Promise<NutritionRespon
     return { has_plan: false }
   }
 }
+
+/** Generate a daily menu via DocEHR and store it, then return the updated plan. */
+export async function generateNutritionMenu(pid?: string): Promise<{ ok: true; data: NutritionResponse } | { ok: false; error: string }> {
+  const id = pid || patientId()
+  if (!id) return { ok: false, error: 'No patient ID' }
+  try {
+    const res = await fetch(`/api/nutrition/patient/${id}/generate-menu`, {
+      method: 'POST',
+      headers: authHeaders(),
+    })
+    if (!res.ok) {
+      let msg = `Error ${res.status}`
+      try { const j = await res.json(); msg = j.detail || msg } catch { /* ignore */ }
+      return { ok: false, error: msg }
+    }
+    return { ok: true, data: (await res.json()) as NutritionResponse }
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Could not reach the server.' }
+  }
+}

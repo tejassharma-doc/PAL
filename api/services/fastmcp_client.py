@@ -459,6 +459,13 @@ class FastMCPClient:
             }
         return result
 
+    async def generate_diet_plan_for_patient(
+        self, patient_id: str, db: AsyncSession, mcp_token: Optional[str] = None
+    ) -> Any:
+        """Public entry point used by the nutrition router's 'Generate menu' button.
+        Gathers demographics + targets from PAL, calls DocEHR, returns raw result."""
+        return await self._orchestrate_diet_plan({"patient_id": patient_id}, db, mcp_token)
+
     def _diet_plan_tool_schema(self) -> List[Dict[str, Any]]:
         """PAL-side schema for generate_diet_plan: the model only passes patient_id
         (and optional overrides); PAL fills the rest from the patient's records."""

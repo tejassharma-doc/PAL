@@ -14,10 +14,12 @@ OR the patient phone's last 10 digits (same approach as visits.py).
 from __future__ import annotations
 
 import json
+import logging
 import re
+from datetime import date, timedelta
 from typing import Union, Optional, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +30,93 @@ from models.phone_user import PhoneUser
 from models.user import User
 
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
+logger = logging.getLogger(__name__)
+
+# ── Meal-type name → iNutriMon feed-time code ──────────────────────────────
+_MEAL_TO_CODE: dict[str, str] = {
+    "early morning": "EM",
+    "breakfast": "BF",
+    "mid morning": "MM",
+    "morning snack": "MM",
+    "lunch": "L",
+    "afternoon snack": "T",
+    "tea time": "T",
+    "tea": "T",
+    "evening snack": "EV",
+    "evening meal": "EV",
+    "dinner": "D",
+    "supper": "D",
+}
+_WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def _meal_code(raw: Optional[str]) -> str:
+    t = (raw or "").strip().lower()
+    for k, v in _MEAL_TO_CODE.items():
+        if t == k or t.startswith(k):
+            return v
+    return (raw or "MEAL").upper()[:6]
+
+
+def _parse_docehr_days(result: Any) -> list[dict]:
+    """Parse DocEHR's generate_diet_plan response into a list of day dicts.
+    Returns: [{day_number, day_label, meals: [{feed_time, name, servings,
+    energy_kcal, protein_g, carb_g, fat_g, instructions}]}]
+    Tries several common response shapes gracefully."""
+    days_raw: Any = None
+    if isinstance(result, dict):
+        days_raw = (
+            result.get("days")
+            or result.get("meal_plan")
+            or (result.get("plan") or {}).get("days")
+            or result.get("diet_plan")
+        )
+    elif isinstance(result, list):
+        days_raw = result
+
+    if not days_raw:
+        logger.warning("generate_diet_plan: no recognisable days in DocEHR response: %s", result)
+        return []
+
+    today = date.today()
+    out: list[dict] = []
+    for i, d in enumerate(days_raw):
+        if not isinstance(d, dict):
+            continue
+        day_num = d.get("day") or d.get("day_number") or (i + 1)
+        # Use weekday labels so today-tab auto-detection works in the frontend.
+        day_label = d.get("day_label") or d.get("label") or _WEEKDAYS[(today + timedelta(days=i)).weekday()]
+
+        meals_raw = d.get("meals") or d.get("meal_plan") or []
+        meals: list[dict] = []
+        for m in meals_raw:
+            feed_time = _meal_code(
+                m.get("meal_type") or m.get("type") or m.get("name") or m.get("feed_time")
+            )
+            items_raw = m.get("items") or m.get("recipes") or m.get("foods")
+            if not items_raw:
+                items_raw = [m]  # the meal object itself is the single item
+            for item in items_raw:
+                meals.append({
+                    "feed_time": feed_time,
+                    "name": (item.get("name") or item.get("recipe_name")
+                             or item.get("dish") or item.get("food") or "Dish"),
+                    "servings": _num(item.get("servings") or item.get("serving") or 1),
+                    "energy_kcal": _num(
+                        item.get("calories") or item.get("energy_kcal")
+                        or item.get("kcal") or item.get("energy")
+                    ),
+                    "protein_g": _num(item.get("protein") or item.get("protein_g")),
+                    "carb_g": _num(item.get("carbs") or item.get("carb_g") or item.get("carbohydrates")),
+                    "fat_g": _num(item.get("fat") or item.get("fat_g")),
+                    "instructions": (item.get("instructions") or item.get("recipe")
+                                     or item.get("preparation") or item.get("method")),
+                })
+
+        if meals:
+            out.append({"day_number": day_num, "day_label": day_label, "meals": meals})
+
+    return out
 
 
 def _iso(v: Any) -> Optional[str]:
@@ -224,3 +313,127 @@ async def get_patient_nutrition(
             } for r in checkin_rows],
         },
     }
+
+
+@router.post("/patient/{patient_id}/generate-menu")
+async def generate_patient_nutrition_menu(
+    patient_id: str,
+    current_user: Union[PhoneUser, User] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate a daily menu via DocEHR and store it in nutrition_menu_items.
+    Called when the patient clicks 'Generate daily menu' on the nutrition page.
+    Requires a prescription with targets already on file (from iNutriMon).
+    Returns the full updated nutrition plan on success."""
+    from services.mcp_auth import mint_mcp_token, owned_patient_ids
+    from services.fastmcp_client import get_fastmcp_client
+
+    patient = await verify_patient_ownership(patient_id, current_user, db)
+
+    # Locate the patient's current prescription ─ same matching logic as GET.
+    phone10 = ""
+    for cand in (getattr(patient, "phone", None), getattr(current_user, "phone_number", None)):
+        d = re.sub(r"\D", "", cand or "")[-10:]
+        if len(d) == 10:
+            phone10 = d
+            break
+
+    presc = (await db.execute(
+        text("""
+            SELECT id FROM nutrition_prescriptions
+            WHERE pal_patient_id::text = :pid
+               OR (:phone10 <> '' AND right(regexp_replace(coalesce(patient_phone,''), '\\D', '', 'g'), 10) = :phone10)
+            ORDER BY is_current DESC NULLS LAST, coalesce(published_at, received_at) DESC
+            LIMIT 1
+        """),
+        {"pid": patient_id, "phone10": phone10},
+    )).mappings().first()
+
+    if not presc:
+        raise HTTPException(status_code=404, detail="No nutrition prescription found for this patient.")
+
+    prescription_id = presc["id"]
+
+    # Call DocEHR via the fastmcp orchestration (gathers demographics + targets from PAL DB).
+    allowed_pids = await owned_patient_ids(db, current_user)
+    mcp_token = mint_mcp_token(str(current_user.id), allowed_pids)
+    result = await get_fastmcp_client().generate_diet_plan_for_patient(patient_id, db, mcp_token)
+
+    # Distinguish "no plan in DB" vs "DocEHR technical failure".
+    if isinstance(result, dict):
+        reason = result.get("reason")
+        if reason in ("no_nutrition_plan", "no_targets"):
+            raise HTTPException(status_code=422, detail=result.get("message", "No nutrition targets on file."))
+        if reason == "generation_failed":
+            logger.error("generate-menu: DocEHR error=%s sent=%s", result.get("docehr_error"), result.get("sent_arguments"))
+            raise HTTPException(status_code=502, detail=f"Diet plan generation failed: {result.get('docehr_error', 'unknown')}")
+        if "error" in result and not result.get("days") and not result.get("plan"):
+            raise HTTPException(status_code=502, detail=str(result["error"]))
+
+    # Parse the DocEHR day/meal structure.
+    days = _parse_docehr_days(result)
+    if not days:
+        logger.error("generate-menu: no parseable days from DocEHR. raw=%s", result)
+        raise HTTPException(
+            status_code=502,
+            detail="The diet plan system returned an unrecognised format. Please try again.",
+        )
+
+    # Store: replace any previously generated items for this prescription.
+    await db.execute(text("DELETE FROM nutrition_menu_items WHERE prescription_id = :pid"), {"pid": prescription_id})
+    await db.execute(text("DELETE FROM nutrition_day_totals  WHERE prescription_id = :pid"), {"pid": prescription_id})
+
+    for day in days:
+        day_num = day["day_number"]
+        day_label = day["day_label"]
+        day_kcal = 0.0
+        day_protein = 0.0
+        day_carb = 0.0
+        day_fat = 0.0
+
+        for meal in day["meals"]:
+            await db.execute(text("""
+                INSERT INTO nutrition_menu_items
+                    (prescription_id, day_number, day_label, feed_time, recipe_name,
+                     servings, energy_kcal, protein_g, carb_g, fat_g, instructions)
+                VALUES
+                    (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr)
+            """), {
+                "pid": prescription_id,
+                "dn":   day_num,
+                "dl":   day_label,
+                "ft":   meal["feed_time"],
+                "name": meal["name"],
+                "srv":  meal["servings"],
+                "kcal": meal["energy_kcal"],
+                "pro":  meal["protein_g"],
+                "carb": meal["carb_g"],
+                "fat":  meal["fat_g"],
+                "instr": meal["instructions"],
+            })
+            day_kcal    += float(meal["energy_kcal"] or 0)
+            day_protein += float(meal["protein_g"]   or 0)
+            day_carb    += float(meal["carb_g"]      or 0)
+            day_fat     += float(meal["fat_g"]       or 0)
+
+        # Insert day totals so the "This day adds up to …" footer shows.
+        await db.execute(text("""
+            INSERT INTO nutrition_day_totals
+                (prescription_id, day_number, day_label, energy_kcal, protein_g, carb_g, fat_g)
+            VALUES
+                (:pid, :dn, :dl, :kcal, :pro, :carb, :fat)
+        """), {
+            "pid":  prescription_id,
+            "dn":   day_num,
+            "dl":   day_label,
+            "kcal": round(day_kcal, 2),
+            "pro":  round(day_protein, 2),
+            "carb": round(day_carb, 2),
+            "fat":  round(day_fat, 2),
+        })
+
+    await db.commit()
+    logger.info("generate-menu: stored %d days for prescription %s", len(days), prescription_id)
+
+    # Return the full updated plan (same as the GET endpoint).
+    return await get_patient_nutrition(patient_id, current_user, db)
