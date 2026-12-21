@@ -81,9 +81,14 @@ def _meal_code(raw: Optional[str]) -> str:
 
 
 def _get_macro(obj: dict, *keys: str) -> Optional[float]:
-    """Try multiple field names (snake_case and camelCase) for a macro value."""
+    """Try multiple field names at the top level AND inside a 'nutrients' sub-dict.
+    DocEHR/iNutriMon nest macros as item['nutrients']['energyKcal'] etc."""
+    nested = obj.get("nutrients") or {}
     for k in keys:
         v = _num(obj.get(k))
+        if v is not None:
+            return v
+        v = _num(nested.get(k))
         if v is not None:
             return v
     return None
@@ -473,7 +478,7 @@ async def generate_patient_nutrition_menu(
                      ingredients)
                 VALUES
                     (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr,
-                     :ing::jsonb)
+                     cast(:ing as jsonb))
             """), {
                 "pid":  prescription_id,
                 "dn":   day_num,
