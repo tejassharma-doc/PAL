@@ -20,8 +20,7 @@ from datetime import date, timedelta
 from typing import Union, Optional, Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import bindparam, text
-from sqlalchemy.dialects.postgresql import JSONB as _PG_JSONB
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth import get_current_user_unified as get_current_user
@@ -467,20 +466,20 @@ async def generate_patient_nutrition_menu(
         day_fat = 0.0
 
         for meal in day["meals"]:
-            # Store ingredientsPerServing as JSONB. Use bindparam with an explicit
-            # JSONB type so asyncpg serialises the Python value correctly without
-            # needing a ::jsonb cast (which breaks SQLAlchemy named-param syntax).
+            # ingredients: use CAST(:param AS jsonb) — standard SQL syntax that
+            # SQLAlchemy/asyncpg handles correctly. The PostgreSQL shorthand
+            # :param::jsonb breaks named-param detection (:: fools the parser).
             ing_val = meal.get("ingredients")
-            _insert = text("""
+            ing_json = json.dumps(ing_val) if ing_val is not None else None
+            await db.execute(text("""
                 INSERT INTO nutrition_menu_items
                     (prescription_id, day_number, day_label, feed_time, recipe_name,
                      servings, energy_kcal, protein_g, carb_g, fat_g, instructions,
                      ingredients)
                 VALUES
                     (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr,
-                     :ing)
-            """).bindparams(bindparam("ing", type_=_PG_JSONB))
-            await db.execute(_insert, {
+                     CAST(:ing AS jsonb))
+            """), {
                 "pid":  prescription_id,
                 "dn":   day_num,
                 "dl":   day_label,
@@ -492,7 +491,7 @@ async def generate_patient_nutrition_menu(
                 "carb": meal["carb_g"],
                 "fat":  meal["fat_g"],
                 "instr": meal["instructions"],
-                "ing":  ing_val,  # str/dict/None — asyncpg handles serialisation
+                "ing":  ing_json,
             })
             day_kcal    += float(meal["energy_kcal"] or 0)
             day_protein += float(meal["protein_g"]   or 0)
