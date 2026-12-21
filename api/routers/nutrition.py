@@ -427,31 +427,95 @@ async def generate_patient_nutrition_menu(
         if "error" in result:
             raise HTTPException(status_code=502, detail=str(result["error"]))
 
-    logger.info("generate-menu: DocEHR raw response keys: %s", list(result.keys()) if isinstance(result, dict) else type(result).__name__)
+    # DocEHR response format (confirmed from live response):
+    # {
+    #   "plan_id": "...", "days": [
+    #     { "day": 1, "meals": [
+    #       { "meal_type": "breakfast", "feed_time_code": "BF",
+    #         "recipe_id": "nr_...", "recipe_name": "...", "servings": 1,
+    #         "instructions": "...", "ingredientsPerServing": "A - 100g; B - 50g",
+    #         "nutrition": {"calories": 609.8, "protein": 33.2, "carbs": 76.3,
+    #                       "fat": 17.5, "fibre": 25.3} }
+    #     ], "daily_summary": {...} }
+    #   ]
+    # }
+    days_raw = result.get("days") if isinstance(result, dict) else None
+    if not days_raw:
+        logger.error("generate-menu: no days in DocEHR response: %s", str(result)[:500])
+        raise HTTPException(status_code=502, detail="Diet plan returned no days. Please try again.")
 
-    # DocEHR returns the plan in iNutriMon (Vaide) webhook format.
-    # Forward it to the mcp-server's iNutriMon webhook endpoint so it goes through
-    # the same nutrition_store.py pipeline that real Vaide webhooks use — giving
-    # identical field parsing, storage, macros, ingredients, and display.
-    import httpx as _httpx
-    mcp_webhook_url = "http://mcp-api:3001/api/v1/webhook-inutrimon"
-    try:
-        async with _httpx.AsyncClient(timeout=60.0) as client:
-            webhook_resp = await client.post(
-                mcp_webhook_url,
-                json=result,
-                headers={"Content-Type": "application/json"},
-            )
-            logger.info("generate-menu: mcp-server webhook status=%s", webhook_resp.status_code)
-            if webhook_resp.status_code not in (200, 201, 202):
-                logger.error("generate-menu: mcp-server webhook error: %s", webhook_resp.text[:500])
-                raise HTTPException(
-                    status_code=502,
-                    detail=f"Diet plan was generated but could not be saved: {webhook_resp.text[:200]}",
-                )
-    except _httpx.RequestError as exc:
-        logger.error("generate-menu: could not reach mcp-server: %s", exc)
-        raise HTTPException(status_code=502, detail="Could not connect to the nutrition storage service.")
+    today = date.today()
+
+    # Clear existing generated items for this prescription.
+    await db.execute(text("DELETE FROM nutrition_menu_items WHERE prescription_id = :pid"), {"pid": prescription_id})
+    await db.execute(text("DELETE FROM nutrition_day_totals  WHERE prescription_id = :pid"), {"pid": prescription_id})
+
+    for i, day in enumerate(days_raw):
+        day_num   = day.get("day") or (i + 1)
+        # Compute weekday label from today so the today-tab auto-detection works.
+        day_label = _WEEKDAYS[(today + timedelta(days=i)).weekday()]
+
+        day_kcal = 0.0; day_prot = 0.0; day_carb = 0.0; day_fat = 0.0
+
+        for meal in (day.get("meals") or []):
+            n    = meal.get("nutrition") or {}
+            kcal = _num(n.get("calories"))
+            prot = _num(n.get("protein"))
+            carb = _num(n.get("carbs"))
+            fat  = _num(n.get("fat"))
+            fibr = _num(n.get("fibre"))
+            ing  = meal.get("ingredientsPerServing")  # str | None
+            ft   = meal.get("feed_time_code") or _meal_code(meal.get("meal_type"))
+
+            # INSERT without ingredients first (no JSONB cast needed).
+            await db.execute(text(
+                "INSERT INTO nutrition_menu_items"
+                " (prescription_id, day_number, day_label, feed_time, recipe_id,"
+                "  recipe_name, servings, energy_kcal, protein_g, carb_g, fat_g,"
+                "  fibre_g, instructions)"
+                " VALUES"
+                " (:pid, :dn, :dl, :ft, :rid, :name, :srv, :kcal, :pro, :carb,"
+                "  :fat, :fib, :instr)"
+                " RETURNING id"
+            ), {
+                "pid":  prescription_id, "dn": day_num,  "dl": day_label,
+                "ft":   ft,              "rid": meal.get("recipe_id"),
+                "name": meal.get("recipe_name"),
+                "srv":  _num(meal.get("servings")),
+                "kcal": kcal, "pro": prot, "carb": carb, "fat": fat, "fib": fibr,
+                "instr": meal.get("instructions"),
+            })
+
+            # Store ingredientsPerServing in a follow-up UPDATE.
+            # We use a JSON string value (the semicolon-separated ingredient text
+            # stored as a JSONB string), fetched and displayed by toIngredients().
+            if ing:
+                ing_escaped = json.dumps(ing)   # e.g. '"Tomato - 100g; ..."'
+                await db.execute(text(
+                    "UPDATE nutrition_menu_items"
+                    " SET ingredients = CAST(:v AS jsonb)"
+                    " WHERE prescription_id = :pid AND day_number = :dn"
+                    "   AND feed_time = :ft AND recipe_name = :name"
+                    "   AND id = (SELECT id FROM nutrition_menu_items"
+                    "             WHERE prescription_id = :pid AND day_number = :dn"
+                    "               AND feed_time = :ft AND recipe_name = :name"
+                    "             ORDER BY id DESC LIMIT 1)"
+                ), {"v": ing_escaped, "pid": prescription_id, "dn": day_num,
+                    "ft": ft, "name": meal.get("recipe_name")})
+
+            day_kcal += float(kcal or 0); day_prot += float(prot or 0)
+            day_carb += float(carb or 0); day_fat  += float(fat  or 0)
+
+        await db.execute(text(
+            "INSERT INTO nutrition_day_totals"
+            " (prescription_id, day_number, day_label, energy_kcal, protein_g, carb_g, fat_g)"
+            " VALUES (:pid, :dn, :dl, :kcal, :pro, :carb, :fat)"
+        ), {"pid": prescription_id, "dn": day_num, "dl": day_label,
+            "kcal": round(day_kcal, 2), "pro": round(day_prot, 2),
+            "carb": round(day_carb, 2), "fat": round(day_fat, 2)})
+
+    await db.commit()
+    logger.info("generate-menu: stored %d days for prescription %s", len(days_raw), prescription_id)
 
     # Return the full updated plan (same as the GET endpoint).
     return await get_patient_nutrition(patient_id, current_user, db)
