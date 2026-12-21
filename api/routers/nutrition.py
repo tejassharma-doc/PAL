@@ -416,23 +416,6 @@ async def generate_patient_nutrition_menu(
     mcp_token = mint_mcp_token(str(current_user.id), allowed_pids)
     result = await get_fastmcp_client().generate_diet_plan_for_patient(patient_id, db, mcp_token)
 
-    # ── DEBUG: log the raw DocEHR response so we can inspect field names ──
-    # Log the first item of the first meal of the first day (enough to see the schema).
-    try:
-        import json as _json
-        days_raw = result.get("days") if isinstance(result, dict) else (result if isinstance(result, list) else [])
-        if days_raw:
-            first_day = days_raw[0] if isinstance(days_raw, list) else None
-            first_meal = (first_day.get("meals") or [[]])[0] if first_day else None
-            first_items = (first_meal.get("items") or first_meal.get("recipes") or [first_meal]) if first_meal else []
-            first_item = first_items[0] if first_items else None
-            logger.info("DOCEHR_RAW day[0]: %s", _json.dumps(first_day, default=str)[:800] if first_day else "none")
-            logger.info("DOCEHR_RAW meal[0]: %s", _json.dumps(first_meal, default=str)[:800] if first_meal else "none")
-            logger.info("DOCEHR_RAW item[0]: %s", _json.dumps(first_item, default=str)[:800] if first_item else "none")
-    except Exception as _e:
-        logger.info("DOCEHR_RAW debug failed: %s", _e)
-    # ── END DEBUG ──
-
     # Distinguish "no plan in DB" vs "DocEHR technical failure".
     if isinstance(result, dict):
         reason = result.get("reason")
@@ -441,73 +424,34 @@ async def generate_patient_nutrition_menu(
         if reason == "generation_failed":
             logger.error("generate-menu: DocEHR error=%s sent=%s", result.get("docehr_error"), result.get("sent_arguments"))
             raise HTTPException(status_code=502, detail=f"Diet plan generation failed: {result.get('docehr_error', 'unknown')}")
-        if "error" in result and not result.get("days") and not result.get("plan"):
+        if "error" in result:
             raise HTTPException(status_code=502, detail=str(result["error"]))
 
-    # Parse the DocEHR day/meal structure.
-    days = _parse_docehr_days(result)
-    if not days:
-        logger.error("generate-menu: no parseable days from DocEHR. raw=%s", result)
-        raise HTTPException(
-            status_code=502,
-            detail="The diet plan system returned an unrecognised format. Please try again.",
-        )
+    logger.info("generate-menu: DocEHR raw response keys: %s", list(result.keys()) if isinstance(result, dict) else type(result).__name__)
 
-    # Store: replace any previously generated items for this prescription.
-    await db.execute(text("DELETE FROM nutrition_menu_items WHERE prescription_id = :pid"), {"pid": prescription_id})
-    await db.execute(text("DELETE FROM nutrition_day_totals  WHERE prescription_id = :pid"), {"pid": prescription_id})
-
-    for day in days:
-        day_num = day["day_number"]
-        day_label = day["day_label"]
-        day_kcal = 0.0
-        day_protein = 0.0
-        day_carb = 0.0
-        day_fat = 0.0
-
-        for meal in day["meals"]:
-            await db.execute(text(
-                "INSERT INTO nutrition_menu_items"
-                " (prescription_id, day_number, day_label, feed_time, recipe_name,"
-                "  servings, energy_kcal, protein_g, carb_g, fat_g, instructions)"
-                " VALUES"
-                " (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr)"
-            ), {
-                "pid":  prescription_id,
-                "dn":   day_num,
-                "dl":   day_label,
-                "ft":   meal["feed_time"],
-                "name": meal["name"],
-                "srv":  meal["servings"],
-                "kcal": meal["energy_kcal"],
-                "pro":  meal["protein_g"],
-                "carb": meal["carb_g"],
-                "fat":  meal["fat_g"],
-                "instr": meal["instructions"],
-            })
-            day_kcal    += float(meal["energy_kcal"] or 0)
-            day_protein += float(meal["protein_g"]   or 0)
-            day_carb    += float(meal["carb_g"]      or 0)
-            day_fat     += float(meal["fat_g"]       or 0)
-
-        # Insert day totals so the "This day adds up to …" footer shows.
-        await db.execute(text("""
-            INSERT INTO nutrition_day_totals
-                (prescription_id, day_number, day_label, energy_kcal, protein_g, carb_g, fat_g)
-            VALUES
-                (:pid, :dn, :dl, :kcal, :pro, :carb, :fat)
-        """), {
-            "pid":  prescription_id,
-            "dn":   day_num,
-            "dl":   day_label,
-            "kcal": round(day_kcal, 2),
-            "pro":  round(day_protein, 2),
-            "carb": round(day_carb, 2),
-            "fat":  round(day_fat, 2),
-        })
-
-    await db.commit()
-    logger.info("generate-menu: stored %d days for prescription %s", len(days), prescription_id)
+    # DocEHR returns the plan in iNutriMon (Vaide) webhook format.
+    # Forward it to the mcp-server's iNutriMon webhook endpoint so it goes through
+    # the same nutrition_store.py pipeline that real Vaide webhooks use — giving
+    # identical field parsing, storage, macros, ingredients, and display.
+    import httpx as _httpx
+    mcp_webhook_url = "http://mcp-api:3001/api/v1/webhook-inutrimon"
+    try:
+        async with _httpx.AsyncClient(timeout=60.0) as client:
+            webhook_resp = await client.post(
+                mcp_webhook_url,
+                json=result,
+                headers={"Content-Type": "application/json"},
+            )
+            logger.info("generate-menu: mcp-server webhook status=%s", webhook_resp.status_code)
+            if webhook_resp.status_code not in (200, 201, 202):
+                logger.error("generate-menu: mcp-server webhook error: %s", webhook_resp.text[:500])
+                raise HTTPException(
+                    status_code=502,
+                    detail=f"Diet plan was generated but could not be saved: {webhook_resp.text[:200]}",
+                )
+    except _httpx.RequestError as exc:
+        logger.error("generate-menu: could not reach mcp-server: %s", exc)
+        raise HTTPException(status_code=502, detail="Could not connect to the nutrition storage service.")
 
     # Return the full updated plan (same as the GET endpoint).
     return await get_patient_nutrition(patient_id, current_user, db)
