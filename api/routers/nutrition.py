@@ -466,20 +466,13 @@ async def generate_patient_nutrition_menu(
         day_fat = 0.0
 
         for meal in day["meals"]:
-            # ingredients: use CAST(:param AS jsonb) — standard SQL syntax that
-            # SQLAlchemy/asyncpg handles correctly. The PostgreSQL shorthand
-            # :param::jsonb breaks named-param detection (:: fools the parser).
-            ing_val = meal.get("ingredients")
-            ing_json = json.dumps(ing_val) if ing_val is not None else None
-            await db.execute(text("""
-                INSERT INTO nutrition_menu_items
-                    (prescription_id, day_number, day_label, feed_time, recipe_name,
-                     servings, energy_kcal, protein_g, carb_g, fat_g, instructions,
-                     ingredients)
-                VALUES
-                    (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr,
-                     CAST(:ing AS jsonb))
-            """), {
+            await db.execute(text(
+                "INSERT INTO nutrition_menu_items"
+                " (prescription_id, day_number, day_label, feed_time, recipe_name,"
+                "  servings, energy_kcal, protein_g, carb_g, fat_g, instructions)"
+                " VALUES"
+                " (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr)"
+            ), {
                 "pid":  prescription_id,
                 "dn":   day_num,
                 "dl":   day_label,
@@ -491,7 +484,6 @@ async def generate_patient_nutrition_menu(
                 "carb": meal["carb_g"],
                 "fat":  meal["fat_g"],
                 "instr": meal["instructions"],
-                "ing":  ing_json,
             })
             day_kcal    += float(meal["energy_kcal"] or 0)
             day_protein += float(meal["protein_g"]   or 0)
