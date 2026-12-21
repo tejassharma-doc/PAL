@@ -32,37 +32,68 @@ from models.user import User
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
 logger = logging.getLogger(__name__)
 
-# ── Meal-type name → iNutriMon feed-time code ──────────────────────────────
-_MEAL_TO_CODE: dict[str, str] = {
-    "early morning": "EM",
-    "breakfast": "BF",
-    "mid morning": "MM",
-    "morning snack": "MM",
-    "lunch": "L",
-    "afternoon snack": "T",
-    "tea time": "T",
-    "tea": "T",
-    "evening snack": "EV",
-    "evening meal": "EV",
-    "dinner": "D",
-    "supper": "D",
+# ── Meal-type → iNutriMon feed-time code ───────────────────────────────────
+# DocEHR uses uppercase underscore codes (EARLY_MORNING, MID_MO, BREAKFAST …).
+# iNutriMon uses short codes (EM, MM, BF …). Map both so the frontend icons work.
+_CODE_MAP: dict[str, str] = {
+    # DocEHR underscore codes
+    "EARLY_MORNING": "EM", "EARLY_MO": "EM",
+    "BREAKFAST": "BF",
+    "MID_MORNING": "MM", "MID_MO": "MM", "MID_MORNI": "MM",
+    "LUNCH": "L",
+    "AFTERNOON_SNACK": "T", "AFTERNOON": "T", "TEA_TIME": "T",
+    "TEA": "T",
+    "EVENING_SNACK": "EV", "EVENING_MEAL": "EV",
+    "DINNER": "D", "SUPPER": "D",
+    # iNutriMon native codes (pass-through)
+    "EM": "EM", "BF": "BF", "MM": "MM",
+    "L": "L", "LU": "L",
+    "T": "T", "TE": "T",
+    "ME": "EV", "EV": "EV",
+    "D": "D",
 }
+# Human-readable fallback strings (lowercase startswith match)
+_NAME_MAP: list[tuple[str, str]] = [
+    ("early morning", "EM"),
+    ("breakfast", "BF"),
+    ("mid morning", "MM"), ("mid-morning", "MM"), ("morning snack", "MM"),
+    ("lunch", "L"),
+    ("tea time", "T"), ("tea", "T"), ("afternoon snack", "T"),
+    ("evening snack", "EV"), ("evening meal", "EV"),
+    ("dinner", "D"), ("supper", "D"),
+]
 _WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
 def _meal_code(raw: Optional[str]) -> str:
-    t = (raw or "").strip().lower()
-    for k, v in _MEAL_TO_CODE.items():
-        if t == k or t.startswith(k):
+    s = (raw or "").strip()
+    # Try exact uppercase match first (DocEHR codes)
+    upper = s.upper()
+    if upper in _CODE_MAP:
+        return _CODE_MAP[upper]
+    # Try human-readable lowercase prefix match
+    lower = s.lower()
+    for prefix, code in _NAME_MAP:
+        if lower == prefix or lower.startswith(prefix):
+            return code
+    # Fall back to the raw value (up to 10 chars) so the frontend at least shows it
+    return upper[:10] or "MEAL"
+
+
+def _get_macro(obj: dict, *keys: str) -> Optional[float]:
+    """Try multiple field names (snake_case and camelCase) for a macro value."""
+    for k in keys:
+        v = _num(obj.get(k))
+        if v is not None:
             return v
-    return (raw or "MEAL").upper()[:6]
+    return None
 
 
 def _parse_docehr_days(result: Any) -> list[dict]:
     """Parse DocEHR's generate_diet_plan response into a list of day dicts.
+    Handles both iNutriMon-style camelCase and plain snake_case field names.
     Returns: [{day_number, day_label, meals: [{feed_time, name, servings,
-    energy_kcal, protein_g, carb_g, fat_g, instructions}]}]
-    Tries several common response shapes gracefully."""
+    energy_kcal, protein_g, carb_g, fat_g, instructions, ingredients}]}]"""
     days_raw: Any = None
     if isinstance(result, dict):
         days_raw = (
@@ -84,33 +115,54 @@ def _parse_docehr_days(result: Any) -> list[dict]:
         if not isinstance(d, dict):
             continue
         day_num = d.get("day") or d.get("day_number") or (i + 1)
-        # Use weekday labels so today-tab auto-detection works in the frontend.
+        # Weekday labels so today-tab auto-detection works in the frontend.
         day_label = d.get("day_label") or d.get("label") or _WEEKDAYS[(today + timedelta(days=i)).weekday()]
 
         meals_raw = d.get("meals") or d.get("meal_plan") or []
         meals: list[dict] = []
         for m in meals_raw:
             feed_time = _meal_code(
-                m.get("meal_type") or m.get("type") or m.get("name") or m.get("feed_time")
+                m.get("feed_time") or m.get("meal_type") or m.get("type") or m.get("name")
             )
             items_raw = m.get("items") or m.get("recipes") or m.get("foods")
             if not items_raw:
-                items_raw = [m]  # the meal object itself is the single item
+                items_raw = [m]  # the meal object is the single item
+
+            # Meal-level macros (fallback when items don't carry their own numbers).
+            # DocEHR may use camelCase (energyKcal, proteinG, carbG, fatG) or
+            # snake_case (energy_kcal, protein_g, carb_g, fat_g) or plain names.
+            meal_kcal  = _get_macro(m, "energyKcal", "energy_kcal", "calories", "kcal", "energy", "total_calories")
+            meal_prot  = _get_macro(m, "proteinG",   "protein_g",   "protein")
+            meal_carb  = _get_macro(m, "carbG",      "carb_g",      "carbohydrateG", "carbohydrate_g", "carbs", "carbohydrates", "total_carbs")
+            meal_fat   = _get_macro(m, "fatG",       "fat_g",       "fat", "total_fat")
+            meal_instr = m.get("instructions") or m.get("recipe") or m.get("preparation") or m.get("method")
+            meal_ing   = m.get("ingredientsPerServing") or m.get("ingredients_per_serving") or m.get("ingredients")
+
+            n_items = len(items_raw)
             for item in items_raw:
+                # Item-level macros — same camelCase + snake_case variants.
+                i_kcal  = _get_macro(item, "energyKcal", "energy_kcal", "calories", "kcal", "energy", "total_calories")
+                i_prot  = _get_macro(item, "proteinG",   "protein_g",   "protein")
+                i_carb  = _get_macro(item, "carbG",      "carb_g",      "carbohydrateG", "carbohydrate_g", "carbs", "carbohydrates", "total_carbs")
+                i_fat   = _get_macro(item, "fatG",       "fat_g",       "fat", "total_fat")
+                i_instr = item.get("instructions") or item.get("recipe") or item.get("preparation") or item.get("method")
+                # ingredientsPerServing is the iNutriMon/DocEHR field for the
+                # semicolon-separated ingredient list shown as bullets.
+                i_ing   = (item.get("ingredientsPerServing") or item.get("ingredients_per_serving")
+                           or item.get("ingredients") or meal_ing)
+
                 meals.append({
-                    "feed_time": feed_time,
-                    "name": (item.get("name") or item.get("recipe_name")
+                    "feed_time":   feed_time,
+                    "name": (item.get("recipeName") or item.get("name") or item.get("recipe_name")
                              or item.get("dish") or item.get("food") or "Dish"),
-                    "servings": _num(item.get("servings") or item.get("serving") or 1),
-                    "energy_kcal": _num(
-                        item.get("calories") or item.get("energy_kcal")
-                        or item.get("kcal") or item.get("energy")
-                    ),
-                    "protein_g": _num(item.get("protein") or item.get("protein_g")),
-                    "carb_g": _num(item.get("carbs") or item.get("carb_g") or item.get("carbohydrates")),
-                    "fat_g": _num(item.get("fat") or item.get("fat_g")),
-                    "instructions": (item.get("instructions") or item.get("recipe")
-                                     or item.get("preparation") or item.get("method")),
+                    "servings":    _get_macro(item, "servings", "serving") or _get_macro(m, "servings") or 1,
+                    # Prefer item-level; fall back to meal-level divided across items.
+                    "energy_kcal": i_kcal if i_kcal is not None else (round(meal_kcal / n_items, 1) if meal_kcal is not None else None),
+                    "protein_g":   i_prot if i_prot is not None else (round(meal_prot / n_items, 2) if meal_prot is not None else None),
+                    "carb_g":      i_carb if i_carb is not None else (round(meal_carb / n_items, 2) if meal_carb is not None else None),
+                    "fat_g":       i_fat  if i_fat  is not None else (round(meal_fat  / n_items, 2) if meal_fat  is not None else None),
+                    "instructions": i_instr or meal_instr,
+                    "ingredients":  i_ing,   # stored as JSONB (string is valid JSON)
                 })
 
         if meals:
@@ -392,14 +444,21 @@ async def generate_patient_nutrition_menu(
         day_fat = 0.0
 
         for meal in day["meals"]:
+            # Store ingredientsPerServing as JSONB. The column accepts a plain
+            # string (valid JSON) so we can store the semicolon-separated list
+            # directly; the frontend's toIngredients() splits it into bullets.
+            ing_val = meal.get("ingredients")
+            ing_json = json.dumps(ing_val) if ing_val is not None else None
             await db.execute(text("""
                 INSERT INTO nutrition_menu_items
                     (prescription_id, day_number, day_label, feed_time, recipe_name,
-                     servings, energy_kcal, protein_g, carb_g, fat_g, instructions)
+                     servings, energy_kcal, protein_g, carb_g, fat_g, instructions,
+                     ingredients)
                 VALUES
-                    (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr)
+                    (:pid, :dn, :dl, :ft, :name, :srv, :kcal, :pro, :carb, :fat, :instr,
+                     :ing::jsonb)
             """), {
-                "pid": prescription_id,
+                "pid":  prescription_id,
                 "dn":   day_num,
                 "dl":   day_label,
                 "ft":   meal["feed_time"],
@@ -410,6 +469,7 @@ async def generate_patient_nutrition_menu(
                 "carb": meal["carb_g"],
                 "fat":  meal["fat_g"],
                 "instr": meal["instructions"],
+                "ing":  ing_json,
             })
             day_kcal    += float(meal["energy_kcal"] or 0)
             day_protein += float(meal["protein_g"]   or 0)
