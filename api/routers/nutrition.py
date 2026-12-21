@@ -411,6 +411,23 @@ async def generate_patient_nutrition_menu(
     mcp_token = mint_mcp_token(str(current_user.id), allowed_pids)
     result = await get_fastmcp_client().generate_diet_plan_for_patient(patient_id, db, mcp_token)
 
+    # ── DEBUG: log the raw DocEHR response so we can inspect field names ──
+    # Log the first item of the first meal of the first day (enough to see the schema).
+    try:
+        import json as _json
+        days_raw = result.get("days") if isinstance(result, dict) else (result if isinstance(result, list) else [])
+        if days_raw:
+            first_day = days_raw[0] if isinstance(days_raw, list) else None
+            first_meal = (first_day.get("meals") or [[]])[0] if first_day else None
+            first_items = (first_meal.get("items") or first_meal.get("recipes") or [first_meal]) if first_meal else []
+            first_item = first_items[0] if first_items else None
+            logger.info("DOCEHR_RAW day[0]: %s", _json.dumps(first_day, default=str)[:800] if first_day else "none")
+            logger.info("DOCEHR_RAW meal[0]: %s", _json.dumps(first_meal, default=str)[:800] if first_meal else "none")
+            logger.info("DOCEHR_RAW item[0]: %s", _json.dumps(first_item, default=str)[:800] if first_item else "none")
+    except Exception as _e:
+        logger.info("DOCEHR_RAW debug failed: %s", _e)
+    # ── END DEBUG ──
+
     # Distinguish "no plan in DB" vs "DocEHR technical failure".
     if isinstance(result, dict):
         reason = result.get("reason")
