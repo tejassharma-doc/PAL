@@ -107,6 +107,8 @@ app.include_router(records.router)
 app.include_router(visits.router)  # Visits with clinical outputs
 from routers import nutrition as nutrition_router
 app.include_router(nutrition_router.router)  # /nutrition/patient/{id} — iNutriMon plan
+from routers import translations as translations_router
+app.include_router(translations_router.router)  # /translations/* — regional language content
 app.include_router(lab_tests.router)  # Lab tests and results
 app.include_router(prescriptions.router)  # Prescriptions with SOAP notes
 app.include_router(hermes_chat.router)  # Hermes AI chat with MCP + Vertex AI

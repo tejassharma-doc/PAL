@@ -15,6 +15,7 @@ import { useUiT } from '@/lib/ui-i18n'
 import { SUPPORTED_LANGUAGES } from '@/lib/languages'
 import { useTranslation } from '@/lib/useTranslation'
 import { updateProfile, clearAuth, deleteAccount } from '@/lib/api-auth'
+import { prefetchTranslations } from '@/lib/translation-api'
 import { markSignedOut } from '@/lib/sessionCookie'
 import { getSubscriptionStatus, subscriptionAction, type SubscriptionStatus } from '@/lib/subscription-api'
 
@@ -59,6 +60,8 @@ export default function SettingsPage() {
     localStorage.setItem('pal_preferred_lang', code)
     window.dispatchEvent(new Event('storage'))
     void updateProfile({ preferred_language: code }).catch(() => {})
+    // Kick off background pre-translation of clinical data for the new language.
+    void prefetchTranslations(code)
   }
   function togglePref(key: string, cur: boolean, set: (v: boolean) => void) {
     const v = !cur; set(v); localStorage.setItem(key, v ? '1' : '0')
