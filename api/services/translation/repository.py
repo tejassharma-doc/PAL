@@ -246,7 +246,7 @@ class TranslationRepository:
             text(
                 "INSERT INTO translation_jobs "
                 "  (patient_id, target_language, domain_table, status, total_records) "
-                "VALUES (:pid::uuid, :tl, :tbl, 'queued', :total) "
+                "VALUES (CAST(:pid AS uuid), :tl, :tbl, 'queued', :total) "
                 "ON CONFLICT (patient_id, target_language, domain_table, status) "
                 "  WHERE status IN ('queued','running') "
                 "DO UPDATE SET total_records = EXCLUDED.total_records "
