@@ -143,20 +143,15 @@ async def translated_prescriptions(
     await verify_patient_ownership(patient_id, current_user, db)
     target = _target_lang(lang, current_user)
 
+    # prescriptions table has no free-text clinical notes (items is JSON medicine list)
     rows = (await db.execute(text(
-        "SELECT id, diagnosis, notes, follow_up_instructions, "
-        "chief_complaint, created_at "
+        "SELECT id, pdf_url, shared_at, created_at "
         "FROM prescriptions WHERE patient_id = :pid ORDER BY created_at DESC LIMIT 10"
     ), {"pid": patient_id})).mappings().all()
 
     items = [dict(r) for r in rows]
-    if items and not _is_english(target) and rdb is not None:
-        svc = TranslationService(rdb, target)
-        items = await svc.translate_list(
-            items, "prescriptions", "id", _PRESCRIPTION_FIELDS)
-
-    return {"prescriptions": items, "language": target or "en",
-            "translated": not _is_english(target) and rdb is not None}
+    # Nothing to translate in prescriptions (no human-readable text fields)
+    return {"prescriptions": items, "language": target or "en", "translated": False}
 
 
 # ── Consultations ─────────────────────────────────────────────────────────────
@@ -172,17 +167,19 @@ async def translated_consultations(
     await verify_patient_ownership(patient_id, current_user, db)
     target = _target_lang(lang, current_user)
 
+    # Real consultations columns: note_text, voice_transcript (joined via appointment)
     rows = (await db.execute(text(
-        "SELECT id, chief_complaint, diagnosis, treatment_plan, "
-        "examination_findings, patient_summary, created_at "
-        "FROM consultations WHERE patient_id = :pid ORDER BY created_at DESC LIMIT 10"
+        "SELECT c.id, c.note_text, c.voice_transcript, c.status, c.created_at "
+        "FROM consultations c "
+        "JOIN appointments a ON a.id = c.appointment_id "
+        "WHERE a.patient_id = :pid ORDER BY c.created_at DESC LIMIT 10"
     ), {"pid": patient_id})).mappings().all()
 
     items = [dict(r) for r in rows]
     if items and not _is_english(target) and rdb is not None:
         svc = TranslationService(rdb, target)
         items = await svc.translate_list(
-            items, "consultations", "id", _CONSULTATION_FIELDS)
+            items, "consultations", "id", ["note_text", "voice_transcript"])
 
     return {"consultations": items, "language": target or "en",
             "translated": not _is_english(target) and rdb is not None}
@@ -276,25 +273,42 @@ async def prefetch_translations(
         from database_regional import _RegionalSessionLocal
 
         _TABLE_CONFIG = {
-            "medications": ("medication_schedules", "id", _MEDICATION_FIELDS,
-                            "SELECT id, medicine_name, dosage, frequency_label, "
-                            "food_timing_label, instructions, notes "
-                            "FROM medication_schedules WHERE patient_id = :pid"),
-            "nutrition": ("nutrition_menu_items", "id", _NUTRITION_FIELDS,
-                          "SELECT id, recipe_name, instructions "
-                          "FROM nutrition_menu_items ni "
-                          "JOIN nutrition_prescriptions np ON np.id = ni.prescription_id "
-                          "WHERE np.pal_patient_id::text = :pid"),
-            "prescriptions": ("prescriptions", "id", _PRESCRIPTION_FIELDS,
-                              "SELECT id, diagnosis, notes, follow_up_instructions, "
-                              "chief_complaint FROM prescriptions WHERE patient_id = :pid"),
-            "consultations": ("consultations", "id", _CONSULTATION_FIELDS,
-                              "SELECT id, chief_complaint, diagnosis, treatment_plan, "
-                              "examination_findings, patient_summary "
-                              "FROM consultations WHERE patient_id = :pid"),
-            "lab-results": ("lab_tests", "id", _LAB_FIELDS,
-                            "SELECT id, report_name, report_type, remarks, display_name "
-                            "FROM lab_tests WHERE patient_id = :pid"),
+            "medications": (
+                "medication_schedules", "id",
+                ["medicine_name", "dosage", "frequency_label", "food_timing_label",
+                 "instructions", "notes"],
+                "SELECT id, medicine_name, dosage, frequency_label, "
+                "food_timing_label, instructions, notes "
+                "FROM medication_schedules WHERE patient_id = :pid",
+            ),
+            "nutrition": (
+                "nutrition_menu_items", "id",
+                ["recipe_name", "instructions"],
+                # Qualify `ni.id` to avoid ambiguous column error on the JOIN.
+                "SELECT ni.id, ni.recipe_name, ni.instructions "
+                "FROM nutrition_menu_items ni "
+                "JOIN nutrition_prescriptions np ON np.id = ni.prescription_id "
+                "WHERE np.pal_patient_id::text = :pid",
+            ),
+            "prescriptions": (
+                # prescriptions table has no free-text clinical notes —
+                # those live in consultations. Skip gracefully.
+                "prescriptions", "id", [],
+                "SELECT id FROM prescriptions WHERE patient_id = :pid LIMIT 1",
+            ),
+            "consultations": (
+                # Real columns: note_text, voice_transcript (not diagnosis/chief_complaint)
+                "consultations", "id",
+                ["note_text", "voice_transcript"],
+                "SELECT id, note_text, voice_transcript "
+                "FROM consultations WHERE patient_id IS NOT NULL LIMIT 20",
+            ),
+            "lab-results": (
+                "lab_tests", "id",
+                ["report_name", "report_type", "remarks", "display_name"],
+                "SELECT id, report_name, report_type, remarks, display_name "
+                "FROM lab_tests WHERE patient_id = :pid",
+            ),
         }
 
         async with AsyncSessionLocal() as bg_db:
