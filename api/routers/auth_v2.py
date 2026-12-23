@@ -11,6 +11,7 @@ import re
 from database import get_db
 from models import User, OTPSession, HealthFact, TenantMembership, OPERATOR_PERMISSIONS
 from auth import verify_password, hash_password, create_access_token, get_current_user
+from auth import get_current_user_unified
 from services.otp import generate_otp, hash_otp, verify_otp_hash, send_otp, otp_expiry
 from services.session_service import SessionService
 from models.session import UserSession
@@ -409,14 +410,16 @@ async def get_current_user_profile(
 @router.patch("/profile")
 async def update_user_profile(
     req: UpdateProfileRequest,
-    user: User = Depends(get_current_user),
+    user = Depends(get_current_user_unified),
     db: AsyncSession = Depends(get_db)
 ):
     """Update user profile information"""
-    if req.full_name:
+    # PhoneUser stores name on the linked Patient; User stores it directly.
+    # Only set attributes that actually exist on the resolved user object.
+    if req.full_name and hasattr(user, "full_name"):
         user.full_name = req.full_name.strip()
 
-    if req.preferred_language:
+    if req.preferred_language and hasattr(user, "preferred_language"):
         user.preferred_language = req.preferred_language
 
     await db.flush()
@@ -424,8 +427,8 @@ async def update_user_profile(
 
     return {
         "id": str(user.id),
-        "full_name": user.full_name,
-        "preferred_language": user.preferred_language,
+        "full_name": getattr(user, "full_name", None),
+        "preferred_language": getattr(user, "preferred_language", None),
     }
 
 
