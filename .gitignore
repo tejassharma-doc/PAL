@@ -127,3 +127,8 @@ Pal Android claude/
 *.sql.gz
 backup_*.sql
 pal_backup.sql
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
