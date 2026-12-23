@@ -76,8 +76,7 @@ async def translated_medications(
     target = _target_lang(lang, current_user)
 
     rows = (await db.execute(text(
-        "SELECT id, medicine_name, dosage, frequency_label, food_timing_label, "
-        "instructions, notes, is_active, start_date, end_date "
+        "SELECT id, medicine_name, dosage, notes, active, start_date, end_date "
         "FROM medication_schedules WHERE patient_id = :pid ORDER BY created_at DESC"
     ), {"pid": patient_id})).mappings().all()
 
@@ -85,7 +84,7 @@ async def translated_medications(
     if items and not _is_english(target) and rdb is not None:
         svc = TranslationService(rdb, target)
         items = await svc.translate_list(
-            items, "medication_schedules", "id", _MEDICATION_FIELDS)
+            items, "medication_schedules", "id", ["medicine_name", "dosage", "notes"])
 
     return {"medications": items, "language": target or "en",
             "translated": not _is_english(target) and rdb is not None}
@@ -272,36 +271,38 @@ async def prefetch_translations(
         from database import AsyncSessionLocal
         from database_regional import _RegionalSessionLocal
 
+        # SQL queries use only columns that actually exist in the PAL schema.
+        # Inspected from models/medication.py, models/consultation.py, etc.
         _TABLE_CONFIG = {
             "medications": (
                 "medication_schedules", "id",
-                ["medicine_name", "dosage", "frequency_label", "food_timing_label",
-                 "instructions", "notes"],
-                "SELECT id, medicine_name, dosage, frequency_label, "
-                "food_timing_label, instructions, notes "
+                ["medicine_name", "dosage", "notes"],  # real translatable columns
+                "SELECT id, medicine_name, dosage, notes "
                 "FROM medication_schedules WHERE patient_id = :pid",
             ),
             "nutrition": (
                 "nutrition_menu_items", "id",
                 ["recipe_name", "instructions"],
-                # Qualify `ni.id` to avoid ambiguous column error on the JOIN.
+                # ni.id avoids ambiguous column error when joining with np
                 "SELECT ni.id, ni.recipe_name, ni.instructions "
                 "FROM nutrition_menu_items ni "
                 "JOIN nutrition_prescriptions np ON np.id = ni.prescription_id "
                 "WHERE np.pal_patient_id::text = :pid",
             ),
             "prescriptions": (
-                # prescriptions table has no free-text clinical notes —
-                # those live in consultations. Skip gracefully.
+                # prescriptions has no free-text — items is a JSON medicine list.
+                # Nothing to translate; skip.
                 "prescriptions", "id", [],
-                "SELECT id FROM prescriptions WHERE patient_id = :pid LIMIT 1",
+                "SELECT id FROM prescriptions WHERE patient_id = :pid LIMIT 0",
             ),
             "consultations": (
-                # Real columns: note_text, voice_transcript (not diagnosis/chief_complaint)
+                # Real columns: note_text, voice_transcript (joined via appointments)
                 "consultations", "id",
                 ["note_text", "voice_transcript"],
-                "SELECT id, note_text, voice_transcript "
-                "FROM consultations WHERE patient_id IS NOT NULL LIMIT 20",
+                "SELECT c.id, c.note_text, c.voice_transcript "
+                "FROM consultations c "
+                "JOIN appointments a ON a.id = c.appointment_id "
+                "WHERE a.patient_id = :pid ORDER BY c.created_at DESC LIMIT 20",
             ),
             "lab-results": (
                 "lab_tests", "id",
