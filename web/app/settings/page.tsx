@@ -23,7 +23,7 @@ export default function SettingsPage() {
   const router = useRouter()
   const { lang } = useTranslation()
   const { t } = useUiT()
-  const { scale, setScale, hc, setHc, readAloud, setReadAloud } = useUiPrefs()
+  const { scale, setScale, hc, setHc } = useUiPrefs()
   const SIZE_T = [t('Standard'), t('Large'), t('Largest')]
   const [sub, setSub] = useState<SubscriptionStatus | null>(null)
   const [subBusy, setSubBusy] = useState(false)
@@ -131,8 +131,6 @@ export default function SettingsPage() {
           </div>
           <div className="it"><div className="tx"><b>{t('High contrast')}</b><span>{t('Stronger colours and borders')}</span></div>
             <button className="sw2" role="switch" aria-checked={hc} aria-label="High contrast" onClick={() => setHc(!hc)} /></div>
-          <div className="it"><div className="tx"><b>{t('Read answers aloud')}</b><span>{t('PAL speaks each answer automatically')}</span></div>
-            <button className="sw2" role="switch" aria-checked={readAloud} aria-label="Read answers aloud" onClick={() => setReadAloud(!readAloud)} /></div>
         </div>
 
         <h2 className="s">{t('Language')}</h2>

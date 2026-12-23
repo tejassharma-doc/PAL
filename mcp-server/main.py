@@ -53,6 +53,24 @@ ASYNC_DATABASE_URL = f"postgresql+asyncpg://{POSTGRES_USER}:{POSTGRES_PASSWORD}@
 
 print(f"🔧 Database URL: postgresql://{POSTGRES_USER}:***@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DB}")
 
+# --- Silence uvicorn access logs for health-check probes (/health, /healthz) ---
+import logging as _logging
+
+
+class _HealthLogFilter(_logging.Filter):
+    """Drop uvicorn access-log lines for container/LB health checks."""
+
+    def filter(self, record: _logging.LogRecord) -> bool:
+        args = record.args
+        if args and len(args) >= 3:
+            path = str(args[2]).split("?", 1)[0].rstrip("/")
+            return not (path.endswith("/health") or path.endswith("/healthz"))
+        return "/health" not in record.getMessage()
+
+
+_logging.getLogger("uvicorn.access").addFilter(_HealthLogFilter())
+# -----------------------------------------------------------------------------
+
 # Create FastAPI app
 app = FastAPI(
     title="PAL MCP API",

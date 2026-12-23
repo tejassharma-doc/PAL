@@ -24,6 +24,24 @@ POSTGRES_DB = os.getenv("POSTGRES_DB", "pal")
 if not DATABASE_URL:
     DATABASE_URL = f"postgresql://{POSTGRES_USER}:{POSTGRES_PASSWORD}@{POSTGRES_HOST}:{POSTGRES_PORT}/{POSTGRES_DB}"
 
+# --- Silence uvicorn access logs for health-check probes (/health, /healthz) ---
+import logging as _logging
+
+
+class _HealthLogFilter(_logging.Filter):
+    """Drop uvicorn access-log lines for container/LB health checks."""
+
+    def filter(self, record: _logging.LogRecord) -> bool:
+        args = record.args
+        if args and len(args) >= 3:
+            path = str(args[2]).split("?", 1)[0].rstrip("/")
+            return not (path.endswith("/health") or path.endswith("/healthz"))
+        return "/health" not in record.getMessage()
+
+
+_logging.getLogger("uvicorn.access").addFilter(_HealthLogFilter())
+# -----------------------------------------------------------------------------
+
 # Initialize FastAPI
 app = FastAPI(title="PAL Health Tools API", version="1.0.0")
 

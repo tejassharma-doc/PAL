@@ -14,10 +14,12 @@ OR the patient phone's last 10 digits (same approach as visits.py).
 from __future__ import annotations
 
 import json
+import logging
 import re
+from datetime import date, timedelta
 from typing import Union, Optional, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +30,150 @@ from models.phone_user import PhoneUser
 from models.user import User
 
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
+logger = logging.getLogger(__name__)
+
+# ── Meal-type → iNutriMon feed-time code ───────────────────────────────────
+# DocEHR uses uppercase underscore codes (EARLY_MORNING, MID_MO, BREAKFAST …).
+# iNutriMon uses short codes (EM, MM, BF …). Map both so the frontend icons work.
+_CODE_MAP: dict[str, str] = {
+    # DocEHR underscore codes
+    "EARLY_MORNING": "EM", "EARLY_MO": "EM",
+    "BREAKFAST": "BF",
+    "MID_MORNING": "MM", "MID_MO": "MM", "MID_MORNI": "MM",
+    "LUNCH": "L",
+    "AFTERNOON_SNACK": "T", "AFTERNOON": "T", "TEA_TIME": "T",
+    "TEA": "T",
+    "EVENING_SNACK": "EV", "EVENING_MEAL": "EV",
+    "DINNER": "D", "SUPPER": "D",
+    # iNutriMon native codes (pass-through)
+    "EM": "EM", "BF": "BF", "MM": "MM",
+    "L": "L", "LU": "L",
+    "T": "T", "TE": "T",
+    "ME": "EV", "EV": "EV",
+    "D": "D",
+}
+# Human-readable fallback strings (lowercase startswith match)
+_NAME_MAP: list[tuple[str, str]] = [
+    ("early morning", "EM"),
+    ("breakfast", "BF"),
+    ("mid morning", "MM"), ("mid-morning", "MM"), ("morning snack", "MM"),
+    ("lunch", "L"),
+    ("tea time", "T"), ("tea", "T"), ("afternoon snack", "T"),
+    ("evening snack", "EV"), ("evening meal", "EV"),
+    ("dinner", "D"), ("supper", "D"),
+]
+_WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+
+def _meal_code(raw: Optional[str]) -> str:
+    s = (raw or "").strip()
+    # Try exact uppercase match first (DocEHR codes)
+    upper = s.upper()
+    if upper in _CODE_MAP:
+        return _CODE_MAP[upper]
+    # Try human-readable lowercase prefix match
+    lower = s.lower()
+    for prefix, code in _NAME_MAP:
+        if lower == prefix or lower.startswith(prefix):
+            return code
+    # Fall back to the raw value (up to 10 chars) so the frontend at least shows it
+    return upper[:10] or "MEAL"
+
+
+def _get_macro(obj: dict, *keys: str) -> Optional[float]:
+    """Try multiple field names at the top level AND inside a 'nutrients' sub-dict.
+    DocEHR/iNutriMon nest macros as item['nutrients']['energyKcal'] etc."""
+    nested = obj.get("nutrients") or {}
+    for k in keys:
+        v = _num(obj.get(k))
+        if v is not None:
+            return v
+        v = _num(nested.get(k))
+        if v is not None:
+            return v
+    return None
+
+
+def _parse_docehr_days(result: Any) -> list[dict]:
+    """Parse DocEHR's generate_diet_plan response into a list of day dicts.
+    Handles both iNutriMon-style camelCase and plain snake_case field names.
+    Returns: [{day_number, day_label, meals: [{feed_time, name, servings,
+    energy_kcal, protein_g, carb_g, fat_g, instructions, ingredients}]}]"""
+    days_raw: Any = None
+    if isinstance(result, dict):
+        days_raw = (
+            result.get("days")
+            or result.get("meal_plan")
+            or (result.get("plan") or {}).get("days")
+            or result.get("diet_plan")
+        )
+    elif isinstance(result, list):
+        days_raw = result
+
+    if not days_raw:
+        logger.warning("generate_diet_plan: no recognisable days in DocEHR response: %s", result)
+        return []
+
+    today = date.today()
+    out: list[dict] = []
+    for i, d in enumerate(days_raw):
+        if not isinstance(d, dict):
+            continue
+        day_num = d.get("day") or d.get("day_number") or (i + 1)
+        # Weekday labels so today-tab auto-detection works in the frontend.
+        day_label = d.get("day_label") or d.get("label") or _WEEKDAYS[(today + timedelta(days=i)).weekday()]
+
+        meals_raw = d.get("meals") or d.get("meal_plan") or []
+        meals: list[dict] = []
+        for m in meals_raw:
+            feed_time = _meal_code(
+                m.get("feed_time") or m.get("meal_type") or m.get("type") or m.get("name")
+            )
+            items_raw = m.get("items") or m.get("recipes") or m.get("foods")
+            if not items_raw:
+                items_raw = [m]  # the meal object is the single item
+
+            # Meal-level macros (fallback when items don't carry their own numbers).
+            # DocEHR may use camelCase (energyKcal, proteinG, carbG, fatG) or
+            # snake_case (energy_kcal, protein_g, carb_g, fat_g) or plain names.
+            meal_kcal  = _get_macro(m, "energyKcal", "energy_kcal", "calories", "kcal", "energy", "total_calories")
+            meal_prot  = _get_macro(m, "proteinG",   "protein_g",   "protein")
+            meal_carb  = _get_macro(m, "carbG",      "carb_g",      "carbohydrateG", "carbohydrate_g", "carbs", "carbohydrates", "total_carbs")
+            meal_fat   = _get_macro(m, "fatG",       "fat_g",       "fat", "total_fat")
+            meal_instr = m.get("instructions") or m.get("recipe") or m.get("preparation") or m.get("method")
+            meal_ing   = m.get("ingredientsPerServing") or m.get("ingredients_per_serving") or m.get("ingredients")
+
+            n_items = len(items_raw)
+            for item in items_raw:
+                # Item-level macros — same camelCase + snake_case variants.
+                i_kcal  = _get_macro(item, "energyKcal", "energy_kcal", "calories", "kcal", "energy", "total_calories")
+                i_prot  = _get_macro(item, "proteinG",   "protein_g",   "protein")
+                i_carb  = _get_macro(item, "carbG",      "carb_g",      "carbohydrateG", "carbohydrate_g", "carbs", "carbohydrates", "total_carbs")
+                i_fat   = _get_macro(item, "fatG",       "fat_g",       "fat", "total_fat")
+                i_instr = item.get("instructions") or item.get("recipe") or item.get("preparation") or item.get("method")
+                # ingredientsPerServing is the iNutriMon/DocEHR field for the
+                # semicolon-separated ingredient list shown as bullets.
+                i_ing   = (item.get("ingredientsPerServing") or item.get("ingredients_per_serving")
+                           or item.get("ingredients") or meal_ing)
+
+                meals.append({
+                    "feed_time":   feed_time,
+                    "name": (item.get("recipeName") or item.get("name") or item.get("recipe_name")
+                             or item.get("dish") or item.get("food") or "Dish"),
+                    "servings":    _get_macro(item, "servings", "serving") or _get_macro(m, "servings") or 1,
+                    # Prefer item-level; fall back to meal-level divided across items.
+                    "energy_kcal": i_kcal if i_kcal is not None else (round(meal_kcal / n_items, 1) if meal_kcal is not None else None),
+                    "protein_g":   i_prot if i_prot is not None else (round(meal_prot / n_items, 2) if meal_prot is not None else None),
+                    "carb_g":      i_carb if i_carb is not None else (round(meal_carb / n_items, 2) if meal_carb is not None else None),
+                    "fat_g":       i_fat  if i_fat  is not None else (round(meal_fat  / n_items, 2) if meal_fat  is not None else None),
+                    "instructions": i_instr or meal_instr,
+                    "ingredients":  i_ing,   # stored as JSONB (string is valid JSON)
+                })
+
+        if meals:
+            out.append({"day_number": day_num, "day_label": day_label, "meals": meals})
+
+    return out
 
 
 def _iso(v: Any) -> Optional[str]:
@@ -94,10 +240,19 @@ async def get_patient_nutrition(
     async def _rows(sql: str):
         return (await db.execute(text(sql), {"pid": pid})).mappings().all()
 
+    # `ingredients` was added after the table first shipped; tolerate DBs where the
+    # migration hasn't run yet so a missing column never blanks the whole plan.
+    has_ingredients_col = (await db.execute(text(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_name = 'nutrition_menu_items' AND column_name = 'ingredients' LIMIT 1"
+    ))).first() is not None
+
     menu_rows = await _rows(
         "SELECT day_number, day_label, feed_time, recipe_id, recipe_name, servings, "
-        "energy_kcal, protein_g, carb_g, fat_g, fibre_g, sugar_g, nutrients "
-        "FROM nutrition_menu_items WHERE prescription_id = :pid "
+        "energy_kcal, protein_g, carb_g, fat_g, fibre_g, sugar_g, "
+        "serving_qty, serving_unit, instructions"
+        + (", ingredients " if has_ingredients_col else " ")
+        + "FROM nutrition_menu_items WHERE prescription_id = :pid "
         "ORDER BY day_number, id"
     )
     daytotal_rows = await _rows(
@@ -152,6 +307,10 @@ async def get_patient_nutrition(
             "fat_g": _num(r["fat_g"]),
             "fibre_g": _num(r["fibre_g"]),
             "sugar_g": _num(r["sugar_g"]),
+            "serving_qty": _num(r["serving_qty"]),
+            "serving_unit": r["serving_unit"],
+            "instructions": r["instructions"],
+            "ingredients": _jsonb(r["ingredients"]) if has_ingredients_col else None,
         })
 
     return {
@@ -211,3 +370,152 @@ async def get_patient_nutrition(
             } for r in checkin_rows],
         },
     }
+
+
+@router.post("/patient/{patient_id}/generate-menu")
+async def generate_patient_nutrition_menu(
+    patient_id: str,
+    current_user: Union[PhoneUser, User] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Generate a daily menu via DocEHR and store it in nutrition_menu_items.
+    Called when the patient clicks 'Generate daily menu' on the nutrition page.
+    Requires a prescription with targets already on file (from iNutriMon).
+    Returns the full updated nutrition plan on success."""
+    from services.mcp_auth import mint_mcp_token, owned_patient_ids
+    from services.fastmcp_client import get_fastmcp_client
+
+    patient = await verify_patient_ownership(patient_id, current_user, db)
+
+    # Locate the patient's current prescription ─ same matching logic as GET.
+    phone10 = ""
+    for cand in (getattr(patient, "phone", None), getattr(current_user, "phone_number", None)):
+        d = re.sub(r"\D", "", cand or "")[-10:]
+        if len(d) == 10:
+            phone10 = d
+            break
+
+    presc = (await db.execute(
+        text("""
+            SELECT id FROM nutrition_prescriptions
+            WHERE pal_patient_id::text = :pid
+               OR (:phone10 <> '' AND right(regexp_replace(coalesce(patient_phone,''), '\\D', '', 'g'), 10) = :phone10)
+            ORDER BY is_current DESC NULLS LAST, coalesce(published_at, received_at) DESC
+            LIMIT 1
+        """),
+        {"pid": patient_id, "phone10": phone10},
+    )).mappings().first()
+
+    if not presc:
+        raise HTTPException(status_code=404, detail="No nutrition prescription found for this patient.")
+
+    prescription_id = presc["id"]
+
+    # Call DocEHR via the fastmcp orchestration (gathers demographics + targets from PAL DB).
+    allowed_pids = await owned_patient_ids(db, current_user)
+    mcp_token = mint_mcp_token(str(current_user.id), allowed_pids)
+    result = await get_fastmcp_client().generate_diet_plan_for_patient(patient_id, db, mcp_token)
+
+    # Distinguish "no plan in DB" vs "DocEHR technical failure".
+    if isinstance(result, dict):
+        reason = result.get("reason")
+        if reason in ("no_nutrition_plan", "no_targets"):
+            raise HTTPException(status_code=422, detail=result.get("message", "No nutrition targets on file."))
+        if reason == "generation_failed":
+            logger.error("generate-menu: DocEHR error=%s sent=%s", result.get("docehr_error"), result.get("sent_arguments"))
+            raise HTTPException(status_code=502, detail=f"Diet plan generation failed: {result.get('docehr_error', 'unknown')}")
+        if "error" in result:
+            raise HTTPException(status_code=502, detail=str(result["error"]))
+
+    # DocEHR response format (confirmed from live response):
+    # {
+    #   "plan_id": "...", "days": [
+    #     { "day": 1, "meals": [
+    #       { "meal_type": "breakfast", "feed_time_code": "BF",
+    #         "recipe_id": "nr_...", "recipe_name": "...", "servings": 1,
+    #         "instructions": "...", "ingredientsPerServing": "A - 100g; B - 50g",
+    #         "nutrition": {"calories": 609.8, "protein": 33.2, "carbs": 76.3,
+    #                       "fat": 17.5, "fibre": 25.3} }
+    #     ], "daily_summary": {...} }
+    #   ]
+    # }
+    days_raw = result.get("days") if isinstance(result, dict) else None
+    if not days_raw:
+        logger.error("generate-menu: no days in DocEHR response: %s", str(result)[:500])
+        raise HTTPException(status_code=502, detail="Diet plan returned no days. Please try again.")
+
+    today = date.today()
+
+    # Clear existing generated items for this prescription.
+    await db.execute(text("DELETE FROM nutrition_menu_items WHERE prescription_id = :pid"), {"pid": prescription_id})
+    await db.execute(text("DELETE FROM nutrition_day_totals  WHERE prescription_id = :pid"), {"pid": prescription_id})
+
+    for i, day in enumerate(days_raw):
+        day_num   = day.get("day") or (i + 1)
+        # Compute weekday label from today so the today-tab auto-detection works.
+        day_label = _WEEKDAYS[(today + timedelta(days=i)).weekday()]
+
+        day_kcal = 0.0; day_prot = 0.0; day_carb = 0.0; day_fat = 0.0
+
+        for meal in (day.get("meals") or []):
+            n    = meal.get("nutrition") or {}
+            kcal = _num(n.get("calories"))
+            prot = _num(n.get("protein"))
+            carb = _num(n.get("carbs"))
+            fat  = _num(n.get("fat"))
+            fibr = _num(n.get("fibre"))
+            ing  = meal.get("ingredientsPerServing")  # str | None
+            ft   = meal.get("feed_time_code") or _meal_code(meal.get("meal_type"))
+
+            # INSERT without ingredients first (no JSONB cast needed).
+            await db.execute(text(
+                "INSERT INTO nutrition_menu_items"
+                " (prescription_id, day_number, day_label, feed_time, recipe_id,"
+                "  recipe_name, servings, energy_kcal, protein_g, carb_g, fat_g,"
+                "  fibre_g, instructions)"
+                " VALUES"
+                " (:pid, :dn, :dl, :ft, :rid, :name, :srv, :kcal, :pro, :carb,"
+                "  :fat, :fib, :instr)"
+                " RETURNING id"
+            ), {
+                "pid":  prescription_id, "dn": day_num,  "dl": day_label,
+                "ft":   ft,              "rid": meal.get("recipe_id"),
+                "name": meal.get("recipe_name"),
+                "srv":  _num(meal.get("servings")),
+                "kcal": kcal, "pro": prot, "carb": carb, "fat": fat, "fib": fibr,
+                "instr": meal.get("instructions"),
+            })
+
+            # Store ingredientsPerServing in a follow-up UPDATE.
+            # We use a JSON string value (the semicolon-separated ingredient text
+            # stored as a JSONB string), fetched and displayed by toIngredients().
+            if ing:
+                ing_escaped = json.dumps(ing)   # e.g. '"Tomato - 100g; ..."'
+                await db.execute(text(
+                    "UPDATE nutrition_menu_items"
+                    " SET ingredients = CAST(:v AS jsonb)"
+                    " WHERE prescription_id = :pid AND day_number = :dn"
+                    "   AND feed_time = :ft AND recipe_name = :name"
+                    "   AND id = (SELECT id FROM nutrition_menu_items"
+                    "             WHERE prescription_id = :pid AND day_number = :dn"
+                    "               AND feed_time = :ft AND recipe_name = :name"
+                    "             ORDER BY id DESC LIMIT 1)"
+                ), {"v": ing_escaped, "pid": prescription_id, "dn": day_num,
+                    "ft": ft, "name": meal.get("recipe_name")})
+
+            day_kcal += float(kcal or 0); day_prot += float(prot or 0)
+            day_carb += float(carb or 0); day_fat  += float(fat  or 0)
+
+        await db.execute(text(
+            "INSERT INTO nutrition_day_totals"
+            " (prescription_id, day_number, day_label, energy_kcal, protein_g, carb_g, fat_g)"
+            " VALUES (:pid, :dn, :dl, :kcal, :pro, :carb, :fat)"
+        ), {"pid": prescription_id, "dn": day_num, "dl": day_label,
+            "kcal": round(day_kcal, 2), "pro": round(day_prot, 2),
+            "carb": round(day_carb, 2), "fat": round(day_fat, 2)})
+
+    await db.commit()
+    logger.info("generate-menu: stored %d days for prescription %s", len(days_raw), prescription_id)
+
+    # Return the full updated plan (same as the GET endpoint).
+    return await get_patient_nutrition(patient_id, current_user, db)

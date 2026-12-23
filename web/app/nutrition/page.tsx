@@ -14,6 +14,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import {
   getPatientNutrition,
+  generateNutritionMenu,
   type NutritionPrescription,
   type NutritionDay,
   type NutritionMenuItem,
@@ -50,6 +51,43 @@ function num(n?: number | null): string {
   return n == null ? '—' : n.toLocaleString('en-IN')
 }
 
+/** Split stored recipe instructions into display steps. Handles newline-separated
+ *  steps, inline "1. … 2. …" numbering, or a single paragraph. */
+function toSteps(instructions: string): string[] {
+  const byLine = instructions.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  if (byLine.length > 1) return byLine.map(s => s.replace(/^\s*\d+[.)]\s*/, '').trim())
+  const byNum = instructions.split(/\s*\d+[.)]\s+/).map(s => s.trim()).filter(Boolean)
+  if (byNum.length > 1) return byNum
+  return [instructions.trim()]
+}
+
+/** Render one ingredient object as text (used only if the feed sends objects). */
+function ingredientText(x: string | Record<string, unknown>): string {
+  if (typeof x === 'string') return x
+  if (x && typeof x === 'object') {
+    const name = (x.name ?? x.text ?? x.label ?? x.item ?? x.ingredient) as string | undefined
+    const qty = (x.quantity ?? x.qty ?? x.amount ?? x.perServing) as string | number | undefined
+    const unit = (x.unit ?? x.units) as string | undefined
+    const parts = [name || null, qty != null ? `- ${qty}` : null, unit || null].filter(Boolean)
+    if (parts.length) return parts.join(' ')
+    try { return JSON.stringify(x) } catch { return String(x) }
+  }
+  return String(x)
+}
+
+/** Normalize iNutriMon's `ingredientsPerServing` into a list of bullet strings.
+ *  It's usually a "A - 1 g; B - 2 g; C - 3 g" string; may also be an array. */
+function toIngredients(raw: NutritionMenuItem['ingredients']): string[] {
+  if (!raw) return []
+  if (typeof raw === 'string') {
+    return raw.split(/\s*;\s*|\r?\n/).map(s => s.trim()).filter(Boolean)
+  }
+  if (Array.isArray(raw)) {
+    return raw.map(ingredientText).map(s => s.trim()).filter(Boolean)
+  }
+  return []
+}
+
 /** Group a day's items by feed time, preserving first-appearance order. */
 function groupBySlot(items: NutritionMenuItem[]): { code: string | null; items: NutritionMenuItem[] }[] {
   const order: string[] = []
@@ -70,6 +108,23 @@ export default function NutritionPage() {
   const [rx, setRx] = useState<NutritionPrescription | null>(null)
   const [tab, setTab] = useState<Tab>('meals')
   const [dayIdx, setDayIdx] = useState(0)
+  const [open, setOpen] = useState<Set<string>>(new Set())
+  const [generating, setGenerating] = useState(false)
+  const [generateError, setGenerateError] = useState('')
+  const toggle = (k: string) =>
+    setOpen(prev => { const n = new Set(prev); n.has(k) ? n.delete(k) : n.add(k); return n })
+
+  async function handleGenerateMenu() {
+    setGenerating(true)
+    setGenerateError('')
+    const result = await generateNutritionMenu()
+    if (result.ok) {
+      setRx(result.data.has_plan && result.data.prescription ? result.data.prescription : null)
+    } else {
+      setGenerateError(result.error)
+    }
+    setGenerating(false)
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -86,6 +141,17 @@ export default function NutritionPage() {
   const days = rx?.days ?? []
   const day: NutritionDay | undefined = days[dayIdx]
   const slots = useMemo(() => (day ? groupBySlot(day.items) : []), [day])
+
+  // Index of the day whose label matches today's weekday (Mon, Tue, …), or -1.
+  const todayIdx = useMemo(() => {
+    const short = new Date().toLocaleDateString('en-US', { weekday: 'short' }).toLowerCase()
+    return days.findIndex(d => (d.day_label || '').trim().slice(0, 3).toLowerCase() === short)
+  }, [days])
+
+  // When the plan loads, open on today's tab (without overriding later manual picks).
+  useEffect(() => {
+    if (todayIdx >= 0) setDayIdx(todayIdx)
+  }, [todayIdx])
 
   // How-to guidance split by kind.
   const eat = (rx?.guidance ?? []).filter(g => (g.kind || '').toUpperCase() === 'EAT')
@@ -168,13 +234,27 @@ export default function NutritionPage() {
             {tab === 'meals' && (
               <div>
                 {days.length === 0 ? (
-                  <p className="muted" style={{ marginTop: '1em' }}>{t('No daily menu in this plan yet.')}</p>
+                  <article className="card" style={{ marginTop: '1.2em' }}>
+                    <p className="muted">{t('No daily menu in this plan yet.')}</p>
+                    {generateError && (
+                      <div className="alertcard" style={{ margin: '.6em 0' }}>
+                        <Icon name="alert" />
+                        <span className="muted small">{generateError}</span>
+                      </div>
+                    )}
+                    <div className="row" style={{ marginTop: '.8em' }}>
+                      <button className="btn pri" disabled={generating} onClick={handleGenerateMenu}>
+                        <Icon name="bowl" /> {generating ? t('Generating…') : t('Generate daily menu')}
+                      </button>
+                    </div>
+                  </article>
                 ) : (
                   <>
                     <div className="dayrow" role="tablist" aria-label="Day">
                       {days.map((d, i) => (
-                        <button key={i} role="tab" aria-selected={i === dayIdx} onClick={() => setDayIdx(i)}>
-                          <small>{d.day_label ? d.day_label.slice(0, 3) : t('Day')}</small>
+                        <button key={i} role="tab" aria-selected={i === dayIdx}
+                          className={i === todayIdx ? 'is-today' : undefined} onClick={() => setDayIdx(i)}>
+                          <small>{i === todayIdx ? t('Today') : d.day_label ? d.day_label.slice(0, 3) : t('Day')}</small>
                           <b>{d.day_number ?? i + 1}</b>
                         </button>
                       ))}
@@ -184,24 +264,83 @@ export default function NutritionPage() {
                       {slots.map((grp, i) => {
                         const info = slotInfo(grp.code)
                         const kc = grp.items.reduce((a, x) => a + (x.energy_kcal || 0), 0)
+                        const anyOpen = grp.items.some((_, j) => open.has(`${dayIdx}-${i}-${j}`))
                         return (
-                          <article className="meal" key={i}>
+                          <article className={`meal${anyOpen ? ' open' : ''}`} key={i}>
                             <div className="mslot">
                               <span className="sico"><Icon name={info.icon} /></span>
                               <span>{t(info.label)}</span>
                               {kc > 0 ? <span className="kc">{Math.round(kc)} {t('kcal')}</span> : null}
                             </div>
-                            {grp.items.map((it, j) => (
-                              <div className="dish" key={j}>
-                                <b>{it.recipe_name || t('Dish')}</b>
-                                <span>
-                                  {[
-                                    it.servings ? `${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
-                                    it.protein_g != null ? `${num(it.protein_g)} ${t('g protein')}` : null,
-                                  ].filter(Boolean).join(', ')}
-                                </span>
-                              </div>
-                            ))}
+                            {grp.items.map((it, j) => {
+                              const key = `${dayIdx}-${i}-${j}`
+                              const isOpen = open.has(key)
+                              const ingList = toIngredients(it.ingredients)
+                              const hasIngredients = ingList.length > 0
+                              const hasRecipe = !!(it.instructions && it.instructions.trim()) || hasIngredients
+                              const subline = [
+                                it.servings ? `${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
+                                it.protein_g != null ? `${num(it.protein_g)} ${t('g protein')}` : null,
+                              ].filter(Boolean).join(', ')
+                              const title = <b>{it.recipe_name || t('Dish')}</b>
+                              return (
+                                <div className="dish" key={j}>
+                                  {hasRecipe ? (
+                                    <button className="mbody" type="button" aria-expanded={isOpen} onClick={() => toggle(key)}>
+                                      {title}
+                                      {subline ? <span>{subline}</span> : null}
+                                      <span className="more2">
+                                        {isOpen ? t('Hide recipe') : hasIngredients ? t('Ingredients and how to make it') : t('How to make it')}
+                                        <Icon name="down" style={isOpen ? { transform: 'rotate(180deg)' } : undefined} />
+                                      </span>
+                                    </button>
+                                  ) : (
+                                    <>
+                                      {title}
+                                      {subline ? <span>{subline}</span> : null}
+                                    </>
+                                  )}
+                                  {hasRecipe && isOpen ? (
+                                    <div className="rwrap">
+                                      <div className="macro">
+                                        <div><b>{it.energy_kcal != null ? num(it.energy_kcal) : '—'}</b><span>{t('kcal')}</span></div>
+                                        <div><b>{it.protein_g != null ? `${num(it.protein_g)} g` : '—'}</b><span>{t('protein')}</span></div>
+                                        <div><b>{it.carb_g != null ? `${num(it.carb_g)} g` : '—'}</b><span>{t('carbs')}</span></div>
+                                        <div><b>{it.fat_g != null ? `${num(it.fat_g)} g` : '—'}</b><span>{t('fat')}</span></div>
+                                      </div>
+                                      <p className="rtime">
+                                        <Icon name="clock" />{' '}
+                                        {[
+                                          it.serving_qty != null ? `${num(it.serving_qty)}${it.serving_unit ? ' ' + it.serving_unit : ''} ${t('per serving')}` : null,
+                                          it.servings != null ? `${t('Makes')} ${num(it.servings)} ${it.servings === 1 ? t('serving') : t('servings')}` : null,
+                                        ].filter(Boolean).join('. ') || t('Makes 1 serving')}.
+                                      </p>
+                                      <div className={`rcols${hasIngredients && it.instructions ? ' two' : ''}`}>
+                                        {hasIngredients ? (
+                                          <div>
+                                            <h4>{t('Ingredients')}</h4>
+                                            <ul className="ing">
+                                              {ingList.map((ing, k) => <li key={k}>{ing}</li>)}
+                                            </ul>
+                                          </div>
+                                        ) : null}
+                                        {it.instructions && it.instructions.trim() ? (
+                                          <div>
+                                            <h4>{t('How to make it')}</h4>
+                                            {(() => {
+                                              const steps = toSteps(it.instructions)
+                                              return steps.length > 1
+                                                ? <ol className="rsteps">{steps.map((s, k) => <li key={k}><span>{s}</span></li>)}</ol>
+                                                : <p className="rsteptext">{steps[0]}</p>
+                                            })()}
+                                          </div>
+                                        ) : null}
+                                      </div>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              )
+                            })}
                           </article>
                         )
                       })}

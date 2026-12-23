@@ -7,10 +7,11 @@
  * Greeting, "needs attention" (due dose + abnormal reading), latest readings,
  * next visit, add-report and family cards — all wired to real data.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { AppShell } from '@/components/layout/AppShell'
 import { Icon } from '@/components/ui/Icon'
+import { setPendingVoice } from '@/lib/pending-voice'
 import VoiceCall from '@/components/VoiceCall'
 import { Reading, readingFromFact } from '@/components/ui/Reading'
 import { useUiT } from '@/lib/ui-i18n'
@@ -46,6 +47,11 @@ export default function HomePage() {
   const [familyPlan, setFamilyPlan] = useState(typeof window !== 'undefined' && localStorage.getItem('pal_plan') === 'family')
   const [busyDose, setBusyDose] = useState(false)
   const [calling, setCalling] = useState(false)
+
+  const [recording, setRecording] = useState(false)
+  const [voiceErr, setVoiceErr] = useState('')
+  const mediaRef = useRef<MediaRecorder | null>(null)
+  const chunksRef = useRef<Blob[]>([])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -104,23 +110,55 @@ export default function HomePage() {
     finally { setBusyDose(false) }
   }
 
+  // ── Voice ask: record here (so the mic prompt fires in the tap gesture), then
+  // hand the clip to /ask which transcribes and answers it inline — same flow.
+  async function startRecording() {
+    if (recording) return
+    setVoiceErr('')
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setVoiceErr(t('Voice recording isn’t supported on this device/browser.')); return
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      const mr = new MediaRecorder(stream)
+      chunksRef.current = []
+      mr.ondataavailable = e => { if (e.data.size) chunksRef.current.push(e.data) }
+      mr.onstop = () => {
+        stream.getTracks().forEach(tr => tr.stop())
+        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' })
+        if (blob.size > 0) { setPendingVoice(blob); router.push('/ask?voice=1') }
+      }
+      mediaRef.current = mr
+      mr.start()
+      setRecording(true)
+    } catch {
+      setVoiceErr(t('Microphone permission was denied. Allow mic access to ask by voice.'))
+    }
+  }
+  function stopRecording() {
+    if (mediaRef.current && recording) { mediaRef.current.stop(); setRecording(false) }
+  }
+  function toggleRecord() { if (recording) stopRecording(); else void startRecording() }
+
   if (!ready) return <AppShell active="home" title="Home"><div className="page"><p className="muted">Loading…</p></div></AppShell>
 
   return (
     <AppShell active="home" title="Home" medsBadge={doses.filter(isDue).length}>
       <div className="page">
         <h1 className="h">{t(greeting)}{name ? `, ${name}` : ''}.</h1>
-        <p className="lede">{due ? 'One medicine is due now.' : 'Everything is up to date.'} Ask about your health, check your medicines and visits, and keep your records in one place.</p>
+        <p className="lede">{due ? t('One medicine is due now.') : t('Everything is up to date.')} {t('Ask about your health, check your medicines and visits, and keep your records in one place.')}</p>
 
         <div className="askbox" role="search">
-          <button className="attach" aria-label="Add a report" onClick={() => router.push('/upload')}><Icon name="cam" /></button>
-          <input aria-label="Ask PAL" placeholder={t('Ask about your health, in any language')} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') goAsk() }} />
-          <button className="mic" aria-label="Ask" onClick={() => goAsk()}><Icon name="ask" /></button>
+          <button className="attach" aria-label="Add a report" onClick={() => router.push('/upload')} disabled={recording}><Icon name="cam" /></button>
+          <input aria-label="Ask PAL" placeholder={recording ? t('Listening… tap the mic to stop') : t('Ask about your health, in any language')} value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') goAsk() }} disabled={recording} />
+          <button className="mic" aria-label="Ask" onClick={() => goAsk()} disabled={recording}><Icon name="ask" /></button>
+          <button className="mic" aria-label={recording ? t('Stop recording') : t('Ask by voice')} onClick={toggleRecord} style={recording ? { background: 'var(--rose-deep)' } : undefined}><Icon name={recording ? 'x' : 'mic'} /></button>
         </div>
+        {voiceErr && <p className="lede" style={{ color: 'var(--rose-deep)' }}>{voiceErr}</p>}
         <div className="suggest">
-          <button onClick={() => goAsk('Is my cholesterol okay?')}>Is my cholesterol okay?</button>
-          <button onClick={() => goAsk('Do my medicines interact?')}>Do my medicines interact?</button>
-          <button onClick={() => router.push('/visits')}>Book a follow-up</button>
+          <button onClick={() => goAsk(t('Is my cholesterol okay?'))}>{t('Is my cholesterol okay?')}</button>
+          <button onClick={() => goAsk(t('Do my medicines interact?'))}>{t('Do my medicines interact?')}</button>
+          <button onClick={() => router.push('/visits')}>{t('Book a follow-up')}</button>
         </div>
 
         <div className="homegrid">
@@ -145,7 +183,7 @@ export default function HomePage() {
                 </div>
               </article>
             ) : (
-              <article className="card"><p className="muted">No medicines due right now. You&apos;re all caught up.</p></article>
+              <article className="card"><p className="muted">{t("No medicines due right now. You're all caught up.")}</p></article>
             )}
 
             {abnormal && (
@@ -183,7 +221,7 @@ export default function HomePage() {
 
             <h2 className="s">{t('Add a report')}</h2>
             <article className="card">
-              <p className="muted">Photograph a prescription or lab report. PAL reads it and you check it before it&apos;s saved.</p>
+              <p className="muted">{t("Photograph a prescription or lab report. PAL reads it and you check it before it's saved.")}</p>
               <div className="row" style={{ marginTop: '.8em' }}>
                 <button className="btn pri" onClick={() => router.push('/upload')}><Icon name="cam" /> {t('Take a photo')}</button>
                 <button className="btn sec" onClick={() => router.push('/upload')}><Icon name="up" /> {t('Choose a file')}</button>
