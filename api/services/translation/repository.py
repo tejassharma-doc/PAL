@@ -173,7 +173,7 @@ class TranslationRepository:
                     "INSERT INTO translation_audit_log "
                     "  (domain_table, original_record_id, target_language, "
                     "   old_translated_content, old_source_hash, replaced_by_hash) "
-                    "VALUES (:tbl, :rid, :tl, :old::jsonb, :oldhash, :newhash)"
+                    "VALUES (:tbl, :rid, :tl, CAST(:old AS jsonb), :oldhash, :newhash)"
                 ),
                 {
                     "tbl": tbl, "rid": str(record_id), "tl": target_language,
@@ -186,7 +186,7 @@ class TranslationRepository:
                 f"INSERT INTO {tbl} "  # noqa: S608
                 f"  (original_record_id, original_table, source_language, target_language, "
                 f"   translated_content, source_hash, translation_status) "
-                f"VALUES (:rid, :ot, 'en-IN', :tl, :content::jsonb, :hash, 'done') "
+                f"VALUES (:rid, :ot, 'en-IN', :tl, CAST(:content AS jsonb), :hash, 'done') "
                 f"ON CONFLICT (original_record_id, target_language) DO UPDATE SET "
                 f"  original_table      = EXCLUDED.original_table, "
                 f"  translated_content  = EXCLUDED.translated_content, "
