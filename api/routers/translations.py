@@ -311,32 +311,58 @@ async def prefetch_translations(
                     source_tbl, id_field, fields, sql = cfg
 
                     try:
+                        # 1. Fetch English records from primary DB.
                         rows = (await bg_db.execute(
                             text(sql), {"pid": patient_id}
                         )).mappings().all()
+                        await bg_db.commit()   # close the read transaction cleanly
                         items = [dict(r) for r in rows]
 
-                        # Create a job record.
-                        dtbl = domain_table(source_tbl)
-                        job_id = await repo.create_job(patient_id, lang, dtbl, len(items))
-                        await bg_rdb.commit()
+                        if not items:
+                            log.info("prefetch %s/%s/%s: no records", patient_id, lang, table)
+                            continue
 
-                        # Run batch prefetch with job tracking.
-                        await repo.update_job(job_id, 0, 0, "running")
-                        await bg_rdb.commit()
+                        # 2. Create job in regional DB.
+                        dtbl = domain_table(source_tbl)
+                        try:
+                            job_id = await repo.create_job(patient_id, lang, dtbl, len(items))
+                            await bg_rdb.commit()
+                        except Exception as je:
+                            log.warning("prefetch job create failed: %s — continuing without job tracking", je)
+                            await bg_rdb.rollback()
+                            job_id = 0
+
+                        # 3. Translate batch.
+                        try:
+                            await repo.update_job(job_id, 0, 0, "running")
+                            await bg_rdb.commit()
+                        except Exception:
+                            await bg_rdb.rollback()
 
                         done, failed = await svc.batch_prefetch(
                             items, source_tbl, id_field, fields, job_id=job_id)
 
-                        status = "failed" if failed == len(items) else "done"
-                        await repo.update_job(job_id, done, failed, status)
-                        await bg_rdb.commit()
+                        try:
+                            status = "failed" if failed == len(items) else "done"
+                            await repo.update_job(job_id, done, failed, status)
+                            await bg_rdb.commit()
+                        except Exception:
+                            await bg_rdb.rollback()
 
                         log.info("prefetch %s/%s/%s done=%d failed=%d",
                                  patient_id, lang, table, done, failed)
 
                     except Exception as exc:
                         log.error("prefetch table=%s lang=%s error: %s", table, lang, exc)
+                        # Rollback both sessions so the next table starts clean.
+                        try:
+                            await bg_db.rollback()
+                        except Exception:
+                            pass
+                        try:
+                            await bg_rdb.rollback()
+                        except Exception:
+                            pass
 
     background_tasks.add_task(_run_prefetch, req.patient_id, req.lang, req.tables)
     return {
