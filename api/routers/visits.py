@@ -147,21 +147,22 @@ async def get_patient_visits(
         # prescription was issued AND from the same clinic.
         dietitian_summary = None
         from sqlalchemy import text as _t
-        # Build phone10 for the prescription phone-match fallback.
         _phone10 = phone_digits if len(phone_digits) == 10 else ""
+        # Use text-cast on the column side (:pid stays a plain string param) to
+        # avoid the ::type SQLAlchemy named-param parsing bug.
         np_row = (await db.execute(_t(
             "SELECT goal_label, goal_summary, consultation_summary, "
             "       dietitian_name, clinic_name, "
             "       coalesce(published_at, received_at) AS issued_at "
             "FROM nutrition_prescriptions "
-            "WHERE pal_patient_id = ANY(:pids::uuid[]) "
+            "WHERE pal_patient_id::text = :pid "
             "   OR (:phone10 <> '' AND "
             "       right(regexp_replace(coalesce(patient_phone,''), '\\D', '', 'g'), 10) "
             "       = :phone10) "
             "ORDER BY is_current DESC NULLS LAST, "
             "         coalesce(published_at, received_at) DESC "
             "LIMIT 1"
-        ), {"pids": list(patient_ids), "phone10": _phone10})).mappings().first()
+        ), {"pid": patient_id, "phone10": _phone10})).mappings().first()
 
         if np_row and np_row["issued_at"]:
             # Clinic-name match (case-insensitive, partial word overlap).
