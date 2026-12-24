@@ -50,6 +50,14 @@ class PhoneUser(Base, UUIDMixin, TimestampMixin):
         index=True
     )
 
+    # User's preferred language (e.g. 'hi', 'ta', 'en').
+    # Used to auto-translate clinical data from pal_regional_db.
+    preferred_language: Mapped[Optional[str]] = mapped_column(
+        String(10),
+        nullable=True,
+        default="en"
+    )
+
     # Relationships
     patients: Mapped[list["Patient"]] = relationship("Patient", back_populates="phone_user")
 
