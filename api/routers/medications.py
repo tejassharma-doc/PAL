@@ -16,8 +16,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+import logging
 from auth import get_current_user_unified
 from database import get_db
+from database_regional import get_regional_db_or_none
+
+logger = logging.getLogger("pal.medications")
 from dependencies.authz import verify_patient_ownership
 from models.medication import MedicationSchedule, MedicationDoseEvent, DeviceToken
 from models.phone_user import PhoneUser
@@ -128,6 +132,7 @@ async def list_schedules(
     patient_id: str = Query(...),
     user: Union[PhoneUser, User] = Depends(get_current_user_unified),
     db: AsyncSession = Depends(get_db),
+    rdb: Optional[AsyncSession] = Depends(get_regional_db_or_none),
 ):
     await verify_patient_ownership(patient_id, user, db)
     rows = (
@@ -137,7 +142,22 @@ async def list_schedules(
             .order_by(MedicationSchedule.created_at.desc())
         )
     ).scalars().all()
-    return {"schedules": [_schedule_out(s) for s in rows]}
+    schedules = [_schedule_out(s) for s in rows]
+
+    # Auto-translate medicine names and notes when user has a regional language.
+    lang = getattr(user, "preferred_language", None) or "en"
+    from services.translation.service import TranslationService, _is_english
+    if schedules and not _is_english(lang) and rdb is not None:
+        try:
+            svc = TranslationService(rdb, lang)
+            schedules = await svc.translate_list(
+                schedules, "medication_schedules", "id",
+                ["medicine_name", "dosage", "notes"]
+            )
+        except Exception as _te:
+            logger.warning("Medications auto-translate failed (%s): %s", lang, _te)
+
+    return {"schedules": schedules}
 
 
 async def _load_owned_schedule(

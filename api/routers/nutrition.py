@@ -25,11 +25,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from auth import get_current_user_unified as get_current_user
 from database import get_db
+from database_regional import get_regional_db_or_none
 from dependencies.authz import verify_patient_ownership
 from models.phone_user import PhoneUser
 from models.user import User
 
 router = APIRouter(prefix="/nutrition", tags=["nutrition"])
+logger = logging.getLogger("pal.nutrition")
 logger = logging.getLogger(__name__)
 
 # ── Meal-type → iNutriMon feed-time code ───────────────────────────────────
@@ -208,8 +210,11 @@ async def get_patient_nutrition(
     patient_id: str,
     current_user: Union[PhoneUser, User] = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    rdb: Optional[AsyncSession] = Depends(get_regional_db_or_none),
 ):
-    """Return the current nutrition prescription for a patient, or {has_plan: False}."""
+    """Return the current nutrition prescription for a patient, or {has_plan: False}.
+    Automatically serves translated content from pal_regional_db when the user's
+    preferred_language is a regional language (non-English)."""
     patient = await verify_patient_ownership(patient_id, current_user, db)
 
     phone10 = ""
@@ -313,6 +318,22 @@ async def get_patient_nutrition(
             "ingredients": _jsonb(r["ingredients"]) if has_ingredients_col else None,
         })
 
+    # ── Auto-translate menu items when user has a regional language ──────────
+    lang = _user_lang(current_user)
+    from services.translation.service import TranslationService, _is_english
+    if not _is_english(lang) and rdb is not None and days:
+        try:
+            svc = TranslationService(rdb, lang)
+            for dn, day in days.items():
+                translated_items = await svc.translate_list(
+                    day["items"], "nutrition_menu_items", "id",
+                    ["recipe_name", "instructions"]
+                )
+                days[dn]["items"] = translated_items
+        except Exception as _te:
+            logger.warning("Nutrition auto-translate failed (%s): %s", lang, _te)
+            # Continue — return English on translation failure
+
     return {
         "has_plan": True,
         "prescription": {
@@ -370,6 +391,11 @@ async def get_patient_nutrition(
             } for r in checkin_rows],
         },
     }
+
+
+def _user_lang(user: Any) -> str:
+    """Get the user's preferred language, defaulting to English."""
+    return getattr(user, "preferred_language", None) or "en"
 
 
 @router.post("/patient/{patient_id}/generate-menu")
