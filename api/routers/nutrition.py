@@ -319,20 +319,67 @@ async def get_patient_nutrition(
         })
 
     # ── Auto-translate menu items when user has a regional language ──────────
+    # Strategy: serve from cache only (never block on Sarvam).
+    # If translations are cached → return translated data immediately.
+    # If not cached → return English now + trigger background prefetch so
+    #                 the next page load will have translations ready.
     lang = _user_lang(current_user)
     from services.translation.service import TranslationService, _is_english
+    from services.translation.repository import TranslationRepository
     if not _is_english(lang) and rdb is not None and days:
         try:
-            svc = TranslationService(rdb, lang)
-            for dn, day in days.items():
-                translated_items = await svc.translate_list(
-                    day["items"], "nutrition_menu_items", "id",
-                    ["recipe_name", "instructions", "ingredients"]
-                )
-                days[dn]["items"] = translated_items
+            repo = TranslationRepository(rdb)
+            all_items = [item for day in days.values() for item in day["items"]]
+            # Check if at least the first item is already cached.
+            first_item = all_items[0] if all_items else None
+            first_cached = None
+            if first_item:
+                to_check = {f: first_item.get(f) for f in ["recipe_name", "instructions", "ingredients"]
+                            if isinstance(first_item.get(f), str) and first_item.get(f)}
+                first_cached = await repo.get(
+                    "nutrition_menu_items", str(first_item.get("id", "")),
+                    lang, to_check
+                ) if to_check else None
+
+            if first_cached is not None:
+                # Translations are cached — serve them all from regional DB (fast).
+                svc = TranslationService(rdb, lang)
+                for dn, day in days.items():
+                    days[dn]["items"] = await svc.translate_list(
+                        day["items"], "nutrition_menu_items", "id",
+                        ["recipe_name", "instructions", "ingredients"]
+                    )
+            else:
+                # Not cached yet — return English now, prefetch in background.
+                logger.info("Nutrition translations not cached for lang=%s — returning English, triggering prefetch", lang)
+                from fastapi import BackgroundTasks as _BT
+                async def _bg_prefetch():
+                    from database import AsyncSessionLocal
+                    from database_regional import _RegionalSessionLocal
+                    if _RegionalSessionLocal is None:
+                        return
+                    async with AsyncSessionLocal() as bg_db, _RegionalSessionLocal() as bg_rdb:
+                        try:
+                            from sqlalchemy import text as _t
+                            rows = (await bg_db.execute(_t(
+                                "SELECT ni.id, ni.recipe_name, ni.instructions, ni.ingredients "
+                                "FROM nutrition_menu_items ni "
+                                "JOIN nutrition_prescriptions np ON np.id = ni.prescription_id "
+                                "WHERE np.pal_patient_id::text = :pid"
+                            ), {"pid": patient_id})).mappings().all()
+                            items = [dict(r) for r in rows]
+                            bg_svc = TranslationService(bg_rdb, lang)
+                            await bg_svc.translate_list(
+                                items, "nutrition_menu_items", "id",
+                                ["recipe_name", "instructions", "ingredients"]
+                            )
+                            logger.info("Background nutrition prefetch done for lang=%s, %d items", lang, len(items))
+                        except Exception as _be:
+                            logger.warning("Background nutrition prefetch failed: %s", _be)
+                import asyncio as _aio
+                _aio.ensure_future(_bg_prefetch())
         except Exception as _te:
-            logger.warning("Nutrition auto-translate failed (%s): %s", lang, _te)
-            # Continue — return English on translation failure
+            logger.warning("Nutrition auto-translate check failed (%s): %s", lang, _te)
 
     return {
         "has_plan": True,
