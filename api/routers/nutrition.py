@@ -327,7 +327,7 @@ async def get_patient_nutrition(
             for dn, day in days.items():
                 translated_items = await svc.translate_list(
                     day["items"], "nutrition_menu_items", "id",
-                    ["recipe_name", "instructions"]
+                    ["recipe_name", "instructions", "ingredients"]
                 )
                 days[dn]["items"] = translated_items
         except Exception as _te:

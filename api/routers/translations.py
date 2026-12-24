@@ -46,7 +46,7 @@ log = logging.getLogger("pal.translations")
 # ── Translatable fields per source table ──────────────────────────────────────
 _MEDICATION_FIELDS   = ["medicine_name", "instructions", "notes",
                          "frequency_label", "food_timing_label", "dosage"]
-_NUTRITION_FIELDS    = ["recipe_name", "instructions"]
+_NUTRITION_FIELDS    = ["recipe_name", "instructions", "ingredients"]
 _PRESCRIPTION_FIELDS = ["diagnosis", "notes", "follow_up_instructions",
                          "chief_complaint", "examination_findings"]
 _CONSULTATION_FIELDS = ["chief_complaint", "diagnosis", "treatment_plan",

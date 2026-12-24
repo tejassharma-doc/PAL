@@ -181,13 +181,22 @@ class TranslationService:
             return record
 
         # Build the dict of fields we actually want to translate.
-        to_translate = {
-            f: record[f]
-            for f in translatable_fields
-            if f not in _NO_TRANSLATE_FIELDS
-            and isinstance(record.get(f), str)
-            and record[f].strip()
-        }
+        # For JSONB fields that arrive as list/dict (e.g. ingredients), join to a
+        # string first so Sarvam can translate it; we store the translated string.
+        to_translate: dict[str, str] = {}
+        for f in translatable_fields:
+            if f in _NO_TRANSLATE_FIELDS:
+                continue
+            val = record.get(f)
+            if val is None:
+                continue
+            if isinstance(val, list):
+                # e.g. ingredients as list of strings → join with "; " for translation
+                joined = "; ".join(str(v) for v in val if v)
+                if joined.strip():
+                    to_translate[f] = joined
+            elif isinstance(val, str) and val.strip():
+                to_translate[f] = val
 
         if not to_translate:
             return record
