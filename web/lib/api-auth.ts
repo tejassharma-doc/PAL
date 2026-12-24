@@ -458,6 +458,7 @@ export interface Visit {
   soap_note?: string
   management_plan?: string
   patient_summary?: string
+  dietitian_summary?: string
   lab_tests: LabTestSummary[]
 }
 

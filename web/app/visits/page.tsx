@@ -145,6 +145,11 @@ export default function VisitsPage() {
                 <h2 className="s">{t('Care plan')}</h2>
                 <div className="plantext">{sel.management_plan}</div>
               </>)}
+              {sel.dietitian_summary && (<>
+                <h2 className="s" style={{ marginTop: '1.2em' }}>{t('Nutrition plan summary')}</h2>
+                <div className="plantext">{sel.dietitian_summary}</div>
+                <div className="canon"><Icon name="leaf" /><span>{t('From your dietitian.')}</span></div>
+              </>)}
               {/* Doctor's SOAP/clinical note is intentionally NOT shown to the patient. */}
               {rx.length > 0 && (<>
                 <h2 className="s">{t('Prescription')}</h2>

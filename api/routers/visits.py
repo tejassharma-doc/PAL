@@ -141,6 +141,54 @@ async def get_patient_visits(
             medications or (clinical_output and (clinical_output.management_plan or clinical_output.soap_note))
         )
 
+        # Dietitian visits: check if any nutrition prescription matches this
+        # appointment by clinic name or dietitian name. If so, surface a summary.
+        dietitian_summary = None
+        from sqlalchemy import text as _t
+        for pid_check in patient_ids:
+            np_row = (await db.execute(_t(
+                "SELECT goal_label, goal_summary, consultation_summary, "
+                "       dietitian_name, clinic_name "
+                "FROM nutrition_prescriptions "
+                "WHERE pal_patient_id::text = :pid "
+                "ORDER BY is_current DESC NULLS LAST, "
+                "         coalesce(published_at, received_at) DESC "
+                "LIMIT 1"
+            ), {"pid": pid_check})).mappings().first()
+
+            if np_row:
+                # Match heuristic: appointment clinic or doctor name overlaps
+                # with the nutrition prescription's clinic/dietitian name.
+                appt_names = " ".join(filter(None, [
+                    (appt.clinic_name or "").lower(),
+                    (appt.doctor_name or "").lower(),
+                    (appt.reason_for_visit or "").lower(),
+                ])).strip()
+                np_names = " ".join(filter(None, [
+                    (np_row["clinic_name"] or "").lower(),
+                    (np_row["dietitian_name"] or "").lower(),
+                ])).strip()
+
+                # Simple word-overlap check; also match if reason mentions nutrition/diet.
+                nutrition_keywords = {"diet", "dietitian", "dietician", "nutrition",
+                                      "inutrimon", "nutritionist"}
+                is_dietitian_visit = (
+                    any(w in appt_names for w in nutrition_keywords)
+                    or (np_names and any(word in appt_names for word in np_names.split() if len(word) > 3))
+                )
+
+                if is_dietitian_visit:
+                    parts = []
+                    if np_row["goal_label"]:
+                        parts.append(f"Goal: {np_row['goal_label']}")
+                    if np_row["goal_summary"]:
+                        parts.append(np_row["goal_summary"])
+                    if np_row["consultation_summary"]:
+                        parts.append(np_row["consultation_summary"])
+                    dietitian_summary = "\n\n".join(parts) if parts else None
+                    if dietitian_summary:
+                        break
+
         visit = {
             "id": str(appt.id),
             "doctor_id": str(appt.doctor_id) if appt.doctor_id else None,
@@ -157,6 +205,7 @@ async def get_patient_visits(
             # exposed to the patient-facing app (only patient_summary/management_plan are).
             "management_plan": clinical_output.management_plan if clinical_output else None,
             "patient_summary": clinical_output.patient_summary if clinical_output else None,
+            "dietitian_summary": dietitian_summary,   # nutrition plan summary for dietitian visits
             "medications": medications,
             "lab_tests": lab_tests_summary,
         }
