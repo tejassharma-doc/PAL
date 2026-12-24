@@ -141,14 +141,16 @@ async def get_patient_visits(
             medications or (clinical_output and (clinical_output.management_plan or clinical_output.soap_note))
         )
 
-        # Dietitian visits: check if any nutrition prescription matches this
-        # appointment by clinic name or dietitian name. If so, surface a summary.
+        # Dietitian visits: match by same clinic name AND date within ±3 days
+        # of the nutrition prescription's published date. This works even when
+        # the appointment reason says "General Consultation".
         dietitian_summary = None
         from sqlalchemy import text as _t
         for pid_check in patient_ids:
             np_row = (await db.execute(_t(
                 "SELECT goal_label, goal_summary, consultation_summary, "
-                "       dietitian_name, clinic_name "
+                "       dietitian_name, clinic_name, "
+                "       coalesce(published_at, received_at) AS issued_at "
                 "FROM nutrition_prescriptions "
                 "WHERE pal_patient_id::text = :pid "
                 "ORDER BY is_current DESC NULLS LAST, "
@@ -156,38 +158,44 @@ async def get_patient_visits(
                 "LIMIT 1"
             ), {"pid": pid_check})).mappings().first()
 
-            if np_row:
-                # Match heuristic: appointment clinic or doctor name overlaps
-                # with the nutrition prescription's clinic/dietitian name.
-                appt_names = " ".join(filter(None, [
-                    (appt.clinic_name or "").lower(),
-                    (appt.doctor_name or "").lower(),
-                    (appt.reason_for_visit or "").lower(),
-                ])).strip()
-                np_names = " ".join(filter(None, [
-                    (np_row["clinic_name"] or "").lower(),
-                    (np_row["dietitian_name"] or "").lower(),
-                ])).strip()
+            if not np_row or not np_row["issued_at"]:
+                continue
 
-                # Simple word-overlap check; also match if reason mentions nutrition/diet.
-                nutrition_keywords = {"diet", "dietitian", "dietician", "nutrition",
-                                      "inutrimon", "nutritionist"}
-                is_dietitian_visit = (
-                    any(w in appt_names for w in nutrition_keywords)
-                    or (np_names and any(word in appt_names for word in np_names.split() if len(word) > 3))
-                )
+            # Clinic-name match (case-insensitive, partial).
+            np_clinic  = (np_row["clinic_name"] or "").lower().strip()
+            apt_clinic = (appt.clinic_name or "").lower().strip()
+            clinic_match = (
+                np_clinic and apt_clinic and
+                (np_clinic in apt_clinic or apt_clinic in np_clinic or
+                 any(w in apt_clinic for w in np_clinic.split() if len(w) > 3))
+            )
+            if not clinic_match:
+                continue
 
-                if is_dietitian_visit:
-                    parts = []
-                    if np_row["goal_label"]:
-                        parts.append(f"Goal: {np_row['goal_label']}")
-                    if np_row["goal_summary"]:
-                        parts.append(np_row["goal_summary"])
-                    if np_row["consultation_summary"]:
-                        parts.append(np_row["consultation_summary"])
-                    dietitian_summary = "\n\n".join(parts) if parts else None
-                    if dietitian_summary:
-                        break
+            # Date proximity: appointment within ±3 days of prescription issue.
+            if appt.slot_time:
+                from datetime import timezone as _tz2, timedelta as _td
+                issued = np_row["issued_at"]
+                if issued.tzinfo is None:
+                    issued = issued.replace(tzinfo=_tz2.utc)
+                slot = appt.slot_time
+                if slot.tzinfo is None:
+                    slot = slot.replace(tzinfo=_tz2.utc)
+                date_match = abs((slot - issued).days) <= 3
+            else:
+                date_match = False
+
+            if date_match:
+                parts = []
+                if np_row["goal_label"]:
+                    parts.append(f"Goal: {np_row['goal_label']}")
+                if np_row["goal_summary"]:
+                    parts.append(np_row["goal_summary"])
+                if np_row["consultation_summary"]:
+                    parts.append(np_row["consultation_summary"])
+                dietitian_summary = "\n\n".join(parts) if parts else None
+                if dietitian_summary:
+                    break
 
         visit = {
             "id": str(appt.id),
