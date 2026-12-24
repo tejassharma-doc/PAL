@@ -141,61 +141,67 @@ async def get_patient_visits(
             medications or (clinical_output and (clinical_output.management_plan or clinical_output.soap_note))
         )
 
-        # Dietitian visits: match by same clinic name AND date within ±3 days
-        # of the nutrition prescription's published date. This works even when
-        # the appointment reason says "General Consultation".
+        # Dietitian visits: find the most recent nutrition prescription for this
+        # patient (matched by patient_id OR phone — same as nutrition.py) and
+        # show its summary on the visit that is closest in date to when the
+        # prescription was issued AND from the same clinic.
         dietitian_summary = None
         from sqlalchemy import text as _t
-        for pid_check in patient_ids:
-            np_row = (await db.execute(_t(
-                "SELECT goal_label, goal_summary, consultation_summary, "
-                "       dietitian_name, clinic_name, "
-                "       coalesce(published_at, received_at) AS issued_at "
-                "FROM nutrition_prescriptions "
-                "WHERE pal_patient_id::text = :pid "
-                "ORDER BY is_current DESC NULLS LAST, "
-                "         coalesce(published_at, received_at) DESC "
-                "LIMIT 1"
-            ), {"pid": pid_check})).mappings().first()
+        # Build phone10 for the prescription phone-match fallback.
+        _phone10 = phone_digits if len(phone_digits) == 10 else ""
+        np_row = (await db.execute(_t(
+            "SELECT goal_label, goal_summary, consultation_summary, "
+            "       dietitian_name, clinic_name, "
+            "       coalesce(published_at, received_at) AS issued_at "
+            "FROM nutrition_prescriptions "
+            "WHERE pal_patient_id = ANY(:pids::uuid[]) "
+            "   OR (:phone10 <> '' AND "
+            "       right(regexp_replace(coalesce(patient_phone,''), '\\D', '', 'g'), 10) "
+            "       = :phone10) "
+            "ORDER BY is_current DESC NULLS LAST, "
+            "         coalesce(published_at, received_at) DESC "
+            "LIMIT 1"
+        ), {"pids": list(patient_ids), "phone10": _phone10})).mappings().first()
 
-            if not np_row or not np_row["issued_at"]:
-                continue
-
-            # Clinic-name match (case-insensitive, partial).
+        if np_row and np_row["issued_at"]:
+            # Clinic-name match (case-insensitive, partial word overlap).
             np_clinic  = (np_row["clinic_name"] or "").lower().strip()
             apt_clinic = (appt.clinic_name or "").lower().strip()
-            clinic_match = (
-                np_clinic and apt_clinic and
-                (np_clinic in apt_clinic or apt_clinic in np_clinic or
-                 any(w in apt_clinic for w in np_clinic.split() if len(w) > 3))
+            clinic_match = not np_clinic or not apt_clinic or (
+                np_clinic in apt_clinic or apt_clinic in np_clinic or
+                any(w in apt_clinic for w in np_clinic.split() if len(w) > 3)
             )
-            if not clinic_match:
-                continue
 
-            # Date proximity: appointment within ±3 days of prescription issue.
-            if appt.slot_time:
-                from datetime import timezone as _tz2, timedelta as _td
+            # Also match by dietitian name vs doctor name.
+            np_dietitian = (np_row["dietitian_name"] or "").lower().strip()
+            apt_doctor   = (appt.doctor_name or "").lower().strip()
+            doctor_match = bool(
+                np_dietitian and apt_doctor and
+                any(w in apt_doctor for w in np_dietitian.split() if len(w) > 2)
+            )
+
+            # Find the visit closest to the prescription's issued date.
+            if appt.slot_time and (clinic_match or doctor_match):
+                from datetime import timezone as _tz2
                 issued = np_row["issued_at"]
                 if issued.tzinfo is None:
                     issued = issued.replace(tzinfo=_tz2.utc)
                 slot = appt.slot_time
                 if slot.tzinfo is None:
                     slot = slot.replace(tzinfo=_tz2.utc)
-                date_match = abs((slot - issued).days) <= 3
-            else:
-                date_match = False
+                # Show on the visit that is on or just after (±7 days) the prescription date.
+                days_diff = (slot - issued).days
+                is_closest_visit = -1 <= days_diff <= 7
 
-            if date_match:
-                parts = []
-                if np_row["goal_label"]:
-                    parts.append(f"Goal: {np_row['goal_label']}")
-                if np_row["goal_summary"]:
-                    parts.append(np_row["goal_summary"])
-                if np_row["consultation_summary"]:
-                    parts.append(np_row["consultation_summary"])
-                dietitian_summary = "\n\n".join(parts) if parts else None
-                if dietitian_summary:
-                    break
+                if is_closest_visit:
+                    parts = []
+                    if np_row["goal_label"]:
+                        parts.append(f"Goal: {np_row['goal_label']}")
+                    if np_row["goal_summary"]:
+                        parts.append(np_row["goal_summary"])
+                    if np_row["consultation_summary"]:
+                        parts.append(np_row["consultation_summary"])
+                    dietitian_summary = "\n\n".join(parts) if parts else None
 
         visit = {
             "id": str(appt.id),
