@@ -291,7 +291,8 @@ export async function updateProfile(data: {
 
 /**
  * Update all editable patient profile fields inline (from the profile page).
- * Uses PUT /patients/{id} which accepts the full patient payload.
+ * Fetches current data first, merges changes, then PUTs the complete payload
+ * (the endpoint requires all mandatory fields every time).
  */
 export async function updatePatientProfile(data: {
   full_name?: string
@@ -306,21 +307,52 @@ export async function updatePatientProfile(data: {
   abha_id?: string
   abha_address?: string
   emergency_contact?: { name: string; relationship: string; phone: string }
-  preferred_language?: string
 }): Promise<void> {
   const patientId = typeof window !== 'undefined' ? localStorage.getItem('pal_patient_id') : null
   if (!patientId) throw new Error('No patient profile found')
 
+  // Fetch current patient data so we can merge — the endpoint needs ALL mandatory fields.
+  const current = await getUserProfile()
+  const p = current.patient
+  if (!p) throw new Error('Patient profile not found')
+
+  const ec = (p.emergency_contact as Record<string, string> | null) || {}
+  const mergedEc = data.emergency_contact || {
+    name: ec.name || 'NA',
+    relationship: ec.relationship || 'NA',
+    phone: ec.phone || (p.phone || '0000000000'),
+  }
+
+  const payload = {
+    full_name:            data.full_name            ?? p.full_name ?? '',
+    phone:                p.phone ?? '',
+    date_of_birth:        data.date_of_birth        ?? (p.date_of_birth ? p.date_of_birth.slice(0, 10) : ''),
+    gender:               data.gender               ?? p.gender ?? '',
+    blood_group:          data.blood_group          ?? p.blood_group ?? '',
+    address:              data.address              ?? p.address ?? '',
+    email:                data.email                ?? p.email ?? '',
+    allergies:            data.allergies            ?? p.allergies ?? 'NA',
+    chronic_conditions:   data.chronic_conditions   ?? p.chronic_conditions ?? 'NA',
+    current_medications:  data.current_medications  ?? p.current_medications ?? 'NA',
+    abha_id:              data.abha_id              ?? p.abha_id ?? '',
+    abha_address:         data.abha_address         ?? p.abha_address ?? '',
+    mrn:                  p.mrn ?? '',
+    emergency_contact:    mergedEc,
+    is_active:            true,
+  }
+
   const res = await fetch(`/api/patients/${patientId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...authHeaders() },
-    body: JSON.stringify(data),
+    body: JSON.stringify(payload),
   })
   if (!res.ok) {
     const j = await res.json().catch(() => ({}))
-    throw new Error((j as { detail?: string }).detail || `Failed to update profile (${res.status})`)
+    const detail = (j as { detail?: string | { msg: string }[] }).detail
+    const msg = Array.isArray(detail) ? detail.map(d => d.msg).join(', ') : (detail ?? `Save failed (${res.status})`)
+    throw new Error(msg)
   }
-  if (data.full_name) localStorage.setItem('pal_full_name', data.full_name)
+  if (payload.full_name) localStorage.setItem('pal_full_name', payload.full_name)
 }
 
 /**
