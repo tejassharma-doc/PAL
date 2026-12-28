@@ -290,6 +290,40 @@ export async function updateProfile(data: {
 }
 
 /**
+ * Update all editable patient profile fields inline (from the profile page).
+ * Uses PUT /patients/{id} which accepts the full patient payload.
+ */
+export async function updatePatientProfile(data: {
+  full_name?: string
+  date_of_birth?: string
+  gender?: string
+  blood_group?: string
+  address?: string
+  email?: string
+  allergies?: string
+  chronic_conditions?: string
+  current_medications?: string
+  abha_id?: string
+  abha_address?: string
+  emergency_contact?: { name: string; relationship: string; phone: string }
+  preferred_language?: string
+}): Promise<void> {
+  const patientId = typeof window !== 'undefined' ? localStorage.getItem('pal_patient_id') : null
+  if (!patientId) throw new Error('No patient profile found')
+
+  const res = await fetch(`/api/patients/${patientId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify(data),
+  })
+  if (!res.ok) {
+    const j = await res.json().catch(() => ({}))
+    throw new Error((j as { detail?: string }).detail || `Failed to update profile (${res.status})`)
+  }
+  if (data.full_name) localStorage.setItem('pal_full_name', data.full_name)
+}
+
+/**
  * List all active sessions for current user
  */
 export async function getUserSessions(): Promise<{ sessions: Session[] }> {
