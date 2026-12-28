@@ -149,7 +149,17 @@ export default function SettingsPage() {
         <h2 className="s">{t('Privacy')}</h2>
         <div className="set">
           <div className="it"><div className="tx"><b>{t('Use my record without asking')}</b><span>{t('Skip the permission question in Ask')}</span></div>
-            <button className="sw2" role="switch" aria-checked={consentAlways} aria-label="Use my record without asking" onClick={() => togglePref('pal_consent_always', consentAlways, setConsentAlways)} /></div>
+            <button className="sw2" role="switch" aria-checked={consentAlways} aria-label="Use my record without asking" onClick={() => {
+              const newVal = !consentAlways
+              setConsentAlways(newVal)
+              localStorage.setItem('pal_consent_always', newVal ? '1' : '0')
+              // Persist to backend so the AI knows whether to use records
+              fetch('/api/v2/auth/consent/record', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('pal_token') || ''}` },
+                body: JSON.stringify({ consented: newVal }),
+              }).catch(() => {})
+            }} /></div>
           <div className="it"><div className="tx"><b>{t('Who can see my record')}</b><span>{t('Manage family access and consents')}</span></div>
             <button className="iconbtn" aria-label="Manage access" onClick={() => router.push('/family')}><Icon name="right" /></button></div>
           <div className="it"><div className="tx"><b>{t('Help improve PAL')}</b><span>{t('Share anonymous usage data')}</span></div>

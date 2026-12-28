@@ -34,6 +34,10 @@ function AskInner() {
   const [noPatient, setNoPatient] = useState(false)
 
   const [recording, setRecording] = useState(false)
+  // Consent: null = not yet decided, true = consented, false = declined.
+  // 'skip' = pal_consent_always is on so we never ask.
+  const [consentState, setConsentState] = useState<'pending' | 'granted' | 'declined' | 'skip'>('skip')
+  const [pendingQuery, setPendingQuery] = useState<string | null>(null)
   const conversationId = useRef<string | undefined>(undefined)
   const endRef = useRef<HTMLDivElement>(null)
   const started = useRef(false)
@@ -44,6 +48,9 @@ function AskInner() {
     if (typeof window === 'undefined') return
     if (!localStorage.getItem('pal_token')) { router.replace('/login'); return }
     if (!localStorage.getItem('pal_patient_id')) { setNoPatient(true); return }
+    // Check consent: if user pre-approved in Settings, skip the prompt.
+    const always = localStorage.getItem('pal_consent_always') === '1'
+    setConsentState(always ? 'skip' : 'pending')
     void listConversations().then(setThreads).catch(() => {})
     const q = sp?.get('q')
     if (q && !started.current) { started.current = true; void ask(q) }
@@ -99,7 +106,32 @@ function AskInner() {
     if (!q || busy) return
     setInput('')
     if (SOS_WORDS.some(w => q.toLowerCase().includes(w))) { setSos(q); return }
+    // If consent not yet decided, hold the query and show the consent prompt.
+    if (consentState === 'pending') {
+      setPendingQuery(q)
+      return
+    }
     await run(q, false)
+  }
+
+  async function grantConsent(consented: boolean) {
+    // Save to localStorage and backend.
+    localStorage.setItem('pal_consent_always', consented ? '1' : '0')
+    setConsentState(consented ? 'granted' : 'declined')
+    const token = localStorage.getItem('pal_token') || ''
+    fetch('/api/v2/auth/consent/record', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ consented }),
+    }).catch(() => {})
+    // Run the held query if user allowed.
+    if (consented && pendingQuery) {
+      const q = pendingQuery
+      setPendingQuery(null)
+      await run(q, false)
+    } else {
+      setPendingQuery(null)
+    }
   }
 
   // ── Voice Ask: record → Sarvam STT → Gemma (English) → answer in your language ──
@@ -227,6 +259,22 @@ function AskInner() {
                 )}
               </div>
             ))}
+
+            {pendingQuery && (
+              <div className="sos" role="dialog" aria-label={t('Record permission')}>
+                <div className="t"><Icon name="shield" /> {t('Can PAL use your health record?')}</div>
+                <p style={{ margin: '.5em 0 .9em' }}>
+                  {t('To answer your question accurately, PAL would like to look at your health record — your medicines, lab results and visits. Your data never leaves PAL.')}
+                </p>
+                <p className="muted small" style={{ marginBottom: '.9em' }}>
+                  {t('You can change this anytime in Settings → Privacy.')}
+                </p>
+                <div style={{ display: 'grid', gap: '.5em' }}>
+                  <button className="btn pri" onClick={() => void grantConsent(true)}>{t('Allow — answer using my record')}</button>
+                  <button className="btn sec" onClick={() => void grantConsent(false)}>{t('No thanks — answer generally')}</button>
+                </div>
+              </div>
+            )}
 
             {sos && (
               <div className="sos" role="alert">

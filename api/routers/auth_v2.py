@@ -429,6 +429,46 @@ async def update_user_profile(
         "id": str(user.id),
         "full_name": getattr(user, "full_name", None),
         "preferred_language": getattr(user, "preferred_language", None),
+        "record_consent": getattr(user, "record_consent", None),
+    }
+
+
+# ── Medical record consent ────────────────────────────────────────────────────
+
+class ConsentRequest(BaseModel):
+    consented: bool   # True = allow AI to use records, False = decline
+
+
+@router.post("/consent/record")
+async def set_record_consent(
+    req: ConsentRequest,
+    user = Depends(get_current_user_unified),
+    db: AsyncSession = Depends(get_db),
+):
+    """Record whether the user consents to the AI using their medical records.
+    Called when the user taps Allow/Deny on the consent prompt in Ask, or
+    toggles 'Use my record without asking' in Settings."""
+    from datetime import datetime, timezone
+    if hasattr(user, "record_consent"):
+        user.record_consent = req.consented
+        user.record_consent_at = datetime.now(timezone.utc)
+        await db.flush()
+        await db.commit()
+    return {
+        "record_consent": getattr(user, "record_consent", None),
+        "record_consent_at": getattr(user, "record_consent_at", None),
+    }
+
+
+@router.get("/consent/record")
+async def get_record_consent(
+    user = Depends(get_current_user_unified),
+):
+    """Return the user's current record-consent status.
+    NULL = never asked, True = consented, False = declined."""
+    return {
+        "record_consent": getattr(user, "record_consent", None),
+        "record_consent_at": getattr(user, "record_consent_at", None),
     }
 
 

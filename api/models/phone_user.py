@@ -1,5 +1,6 @@
 """Phone user model for authentication"""
-from sqlalchemy import String, Boolean
+from datetime import datetime
+from sqlalchemy import String, Boolean, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from typing import Optional
 
@@ -56,6 +57,17 @@ class PhoneUser(Base, UUIDMixin, TimestampMixin):
         String(10),
         nullable=True,
         default="en"
+    )
+
+    # Medical record consent for the AI chat.
+    # NULL = not yet asked, True = consented, False = declined.
+    record_consent: Mapped[Optional[bool]] = mapped_column(
+        nullable=True,
+        default=None
+    )
+    record_consent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
     )
 
     # Relationships
