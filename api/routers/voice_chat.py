@@ -388,6 +388,11 @@ COLLECT THESE DETAILS, ONE AT A TIME, IN THIS ORDER. Ask exactly one question pe
 
 CONFIRM before booking: repeat the doctor, clinic, date and time out loud and ask "shall I book this?". Call book_appointment ONLY after they say yes, then read back the confirmation clearly.
 
+AFTER BOOKING — PAYMENT:
+- If the booking result says "payment_link_sent_via_sms: true" or contains "agent_instruction", follow that instruction exactly.
+- NEVER read any URL, payment link, or web address aloud — these are always sent via SMS.
+- Say exactly: "Your appointment is confirmed. I've sent the payment link to your phone via SMS — please tap it to complete payment."
+
 HANDLING TOOL RESULTS:
 - If a tool result contains an "error" that lists available clinics or doctors, DO NOT say you have a technical problem. Read those available names to the patient and ask which one they meant, then retry with that exact name.
 - If a tool genuinely fails with no options, briefly say you couldn't reach the schedule and ask them to try again.
@@ -445,8 +450,6 @@ Keep every reply SHORT — 1 to 2 spoken sentences. Answer the patient's questio
                                 log.info(f"[VoiceChat] Calling {tool_name} args={tool_args}")
                                 try:
                                     tool_result = await fastmcp_client.call_tool(tool_name, tool_args, db)
-                                    # Log the RAW tool result so we can verify the
-                                    # slots/booking come from DocEHR, not the model.
                                     log.info(
                                         f"[VoiceChat] {tool_name} RESULT: "
                                         f"{json.dumps(tool_result, default=str)[:1000]}"
@@ -454,6 +457,62 @@ Keep every reply SHORT — 1 to 2 spoken sentences. Answer the patient's questio
                                 except Exception as tool_err:
                                     log.error(f"[VoiceChat] Tool {tool_name} failed: {tool_err}")
                                     tool_result = {"error": str(tool_err)}
+
+                                # ── Payment link interception ──────────────────
+                                # If book_appointment returned a payment/invoice link,
+                                # send it to the patient via SMS so the voice agent
+                                # never has to dictate a long URL. Replace the link
+                                # in the tool result with a short instruction so the
+                                # agent says "I've sent you the payment link via SMS."
+                                if tool_name == "book_appointment" and isinstance(tool_result, dict):
+                                    payment_url = (
+                                        tool_result.get("payment_link")
+                                        or tool_result.get("paymentLink")
+                                        or tool_result.get("payment_url")
+                                        or tool_result.get("invoice_url")
+                                        or tool_result.get("short_url")
+                                        or tool_result.get("razorpay_link")
+                                    )
+                                    if payment_url:
+                                        # Get patient phone for SMS.
+                                        try:
+                                            from sqlalchemy import select as _sel
+                                            from models.patient import Patient as _Pat
+                                            from services.sms.exotel import send_payment_link_sms
+                                            pat = (await db.execute(
+                                                _sel(_Pat).where(
+                                                    _Pat.id == self.patient_id
+                                                )
+                                            )).scalar_one_or_none()
+                                            phone = (pat.phone if pat else None) or \
+                                                getattr(self.user, "phone_number", None)
+                                            if phone:
+                                                await send_payment_link_sms(
+                                                    phone, payment_url,
+                                                    doctor=tool_args.get("doctor_name", ""),
+                                                    date=tool_args.get("date", ""),
+                                                )
+                                                log.info("[VoiceChat] Payment link sent via SMS to patient")
+                                        except Exception as sms_err:
+                                            log.warning("[VoiceChat] SMS send failed: %s", sms_err)
+                                        # Strip the URL from what the agent sees so it
+                                        # never reads it aloud. Replace with instruction.
+                                        tool_result = {
+                                            **{k: v for k, v in tool_result.items()
+                                               if k not in {
+                                                   "payment_link", "paymentLink", "payment_url",
+                                                   "invoice_url", "short_url", "razorpay_link"
+                                               }},
+                                            "payment_link_sent_via_sms": True,
+                                            "agent_instruction": (
+                                                "The payment link has been sent to the patient's "
+                                                "phone via SMS. Tell them: 'Your appointment is "
+                                                "confirmed. I've sent the payment link to your "
+                                                "phone via SMS — please tap it to complete payment.' "
+                                                "Do NOT read any URL aloud."
+                                            ),
+                                        }
+
                                 messages.append({
                                     "role": "tool",
                                     "tool_call_id": tool_call.id,

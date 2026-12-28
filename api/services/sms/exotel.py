@@ -62,3 +62,49 @@ async def send_otp_sms(phone: str, code: str) -> dict:
             logger.error("Exotel SMS send failed (%s): %s", r.status_code, r.text)
             r.raise_for_status()
         return r.json()
+
+
+# ── Payment link SMS ──────────────────────────────────────────────────────────
+# Sent after a voice-call booking so the agent never dictates the URL.
+# NOTE: This template must be DLT-registered before going live in prod.
+# In dev/staging it sends as a plain transactional SMS using the same sender.
+
+PAYMENT_LINK_TEMPLATE = (
+    "Your appointment with PAL has been booked. "
+    "Please complete your payment here: {link} "
+    "- Locumpro Health Technologies Private Ltd"
+)
+
+
+async def send_payment_link_sms(phone: str, payment_link: str,
+                                 doctor: str = "", date: str = "") -> dict:
+    """Send the Razorpay payment link via SMS so the voice agent never reads it aloud."""
+    s = get_settings()
+    if not configured():
+        logger.warning("Exotel SMS not configured — payment link NOT sent via SMS")
+        return {"status": "skipped", "reason": "sms_not_configured"}
+
+    body = PAYMENT_LINK_TEMPLATE.format(link=payment_link)
+    if doctor:
+        body = (
+            f"Your appointment with {doctor}"
+            + (f" on {date}" if date else "")
+            + f" is confirmed. Complete payment: {payment_link} "
+            "- Locumpro Health Technologies Private Ltd"
+        )
+
+    url = f"{s.exotel_api_base}/v1/Accounts/{s.exotel_sid}/Sms/send.json"
+    data = {
+        "From": s.exotel_sms_sender,
+        "To": _format_to(phone),
+        "Body": body,
+        "DltEntityId": s.exotel_dlt_entity_id,
+        "DltTemplateId": s.exotel_dlt_template_id,
+    }
+    async with httpx.AsyncClient(timeout=20) as client:
+        r = await client.post(url, data=data, auth=(s.exotel_api_key, s.exotel_api_token))
+        if r.status_code >= 400:
+            logger.error("Payment link SMS failed (%s): %s", r.status_code, r.text[:200])
+            r.raise_for_status()
+        logger.info("Payment link SMS sent to %s", phone[-4:].rjust(len(phone), "*"))
+        return r.json()
