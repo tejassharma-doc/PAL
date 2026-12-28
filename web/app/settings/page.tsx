@@ -164,8 +164,27 @@ export default function SettingsPage() {
             <button className="iconbtn" aria-label="Manage access" onClick={() => router.push('/family')}><Icon name="right" /></button></div>
           <div className="it"><div className="tx"><b>{t('Help improve PAL')}</b><span>{t('Share anonymous usage data')}</span></div>
             <button className="sw2" role="switch" aria-checked={analytics} aria-label="Share usage data" onClick={() => togglePref('pal_usage_analytics', analytics, setAnalytics)} /></div>
-          <div className="it"><div className="tx"><b>{t('Download my data')}</b><span>{t('A copy of everything PAL holds — coming soon')}</span></div>
-            <button className="iconbtn" aria-label="Download my data" disabled style={{ opacity: .5 }}><Icon name="dl" /></button></div>
+          <div className="it"><div className="tx"><b>{t('Download my data')}</b><span>{t('A copy of everything PAL holds — medications, visits, records and more.')}</span></div>
+            <div className="row" style={{ gap: '.4em' }}>
+              <button className="btn sec" style={{ padding: '0 .8em', minHeight: '2.4em', fontSize: '.85em' }}
+                onClick={() => {
+                  const token = localStorage.getItem('pal_token') || ''
+                  fetch('/api/user/data-export?format=json', { headers: { Authorization: `Bearer ${token}` } })
+                    .then(r => r.blob()).then(blob => {
+                      const a = document.createElement('a'); a.href = URL.createObjectURL(blob)
+                      a.download = 'pal-data.json'; a.click()
+                    })
+                }}>JSON</button>
+              <button className="btn sec" style={{ padding: '0 .8em', minHeight: '2.4em', fontSize: '.85em' }}
+                onClick={() => {
+                  const token = localStorage.getItem('pal_token') || ''
+                  fetch('/api/user/data-export?format=xml', { headers: { Authorization: `Bearer ${token}` } })
+                    .then(r => r.blob()).then(blob => {
+                      const a = document.createElement('a'); a.href = URL.createObjectURL(blob)
+                      a.download = 'pal-data.xml'; a.click()
+                    })
+                }}>XML</button>
+            </div></div>
           <div className="it" style={{ display: 'block' }}>
             <div className="tx"><b style={{ color: 'var(--rose-deep)' }}>{t('Delete account')}</b><span>{t('Permanently removes your account and all your data. This cannot be undone.')}</span></div>
             <button className="btn danger" style={{ marginTop: '.6em' }} onClick={() => { setDelError(null); setDelAccount(true) }}>{t('Delete account')}</button>
